@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 import requests
@@ -11,6 +12,7 @@ from .config import DISTRICTS
 from .features import estimate_soil_moisture
 
 API_URL = "https://api.open-meteo.com/v1/forecast"
+DHAKA = timezone(timedelta(hours=6))  # Bangladesh has no daylight saving time
 
 
 @dataclass(frozen=True)
@@ -42,7 +44,7 @@ def summarize_hourly(precip: list[float | None], now_index: int) -> WeatherInput
     )
 
 
-def fetch_weather(district_key: str, timeout: float = 10.0) -> WeatherInputs:
+def fetch_weather(district_key: str, timeout: float = 10.0, now: datetime | None = None) -> WeatherInputs:
     """Fetch 7 past days + 3 forecast days of hourly rain for a pilot district."""
     d = DISTRICTS[district_key]
     resp = requests.get(
@@ -61,6 +63,11 @@ def fetch_weather(district_key: str, timeout: float = 10.0) -> WeatherInputs:
     payload = resp.json()
     times = payload["hourly"]["time"]
     precip = payload["hourly"]["precipitation"]
-    # Current hour = last hour that is not after "now"; past_days=7 means 168 past hourly rows.
-    now_index = min(7 * 24, len(times) - 1)
-    return summarize_hourly(precip, now_index)
+    # Current hour = last timestamp that is not after "now". The API returns Dhaka local
+    # times as "YYYY-MM-DDTHH:MM", so string comparison follows time order.
+    now = now.astimezone(DHAKA) if now else datetime.now(DHAKA)
+    stamp = now.strftime("%Y-%m-%dT%H:00")
+    past_count = sum(t <= stamp for t in times)
+    if past_count == 0 or len(times) - past_count < 48:
+        raise ValueError("Weather data does not cover the current time and the next 48 hours")
+    return summarize_hourly(precip, past_count - 1)
