@@ -18,7 +18,7 @@ Bangladesh is among the most flood-prone countries in the world. Official foreca
 
 FloodSense BD combines rainfall, river level, soil wetness and terrain data with machine learning to estimate **where** flooding is likely, **when** (next 48 hours) and **how severe** the impact could be. It then turns the result into plain-language **Bangla and English early warnings** for vulnerable communities.
 
-- **Recall-first:** the alert threshold is 0.35, because a missed flood costs more than a false alarm.
+- **Recall-first evaluation:** metrics are reported at a low 0.35 threshold, because a missed flood costs more than a false alarm.
 - **Honest by design:** the bundled model is trained on synthetic data and is clearly labelled as such (see [limitations](#data-and-honest-limitations)).
 - **Open and modular:** data, model, risk and alert layers can each be replaced independently.
 
@@ -33,9 +33,11 @@ FloodSense BD combines rainfall, river level, soil wetness and terrain data with
 
 | Metric | Value |
 |---|---|
-| Precision | _fill from `floodsense train`_ |
-| Recall | _fill from `floodsense train`_ |
-| ROC-AUC | _fill from `floodsense train`_ |
+| Precision | 0.73 |
+| Recall | 0.93 |
+| ROC-AUC | 0.97 |
+
+Evaluated at a 0.35 probability threshold with `floodsense train` (default seed 42). Alert levels use separate cut-offs: Low below 0.25, Medium from 0.25 to below 0.55, High from 0.55. The recall above therefore does not describe High warnings.
 
 > These numbers come from synthetic data and do **not** describe real-world accuracy. Validation on real FFWC / Sentinel-1 data is the next milestone.
 
@@ -136,7 +138,7 @@ Sunamganj, Sylhet, Kurigram, Sirajganj, Gaibandha and Netrokona. Add more in `sr
 - **Model:** `RandomForestClassifier` with balanced class weights.
 - **Target:** flood within the next 48 hours (binary), converted to Low / Medium / High by probability thresholds.
 - **Split:** time-aware (test period strictly after training period) to avoid leakage.
-- **Metrics:** precision, recall, F1, ROC-AUC, PR-AUC and confusion matrix. The alert threshold is intentionally low (0.35) because **recall matters most**: a missed flood is worse than a false alarm.
+- **Metrics:** precision, recall, F1, ROC-AUC, PR-AUC and confusion matrix. The evaluation threshold is intentionally low (0.35) because **recall matters most**: a missed flood is worse than a false alarm. It does not set the Low / Medium / High alert levels.
 
 ## Data and honest limitations
 
@@ -157,7 +159,7 @@ To get real results, supply a DataFrame with the same columns (see `features.py`
 ## Responsible AI
 
 - Positioned as a complement to official FFWC/BWDB warnings, never a replacement.
-- Recall-first threshold, with probability calibration and uncertainty bands planned.
+- Recall-first evaluation threshold, with probability calibration and uncertainty bands planned.
 - Synthetic data and illustrative district attributes are disclosed everywhere they appear.
 - Planned per-district performance checks so no region is systematically under-warned.
 - Only public environmental data is used. No personal data is collected.

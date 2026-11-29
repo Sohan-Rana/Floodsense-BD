@@ -11,7 +11,7 @@
 
 ## Design decisions
 
-- **Recall first.** The binary alert threshold is 0.35 so the system errs towards warning.
+- **Recall first.** Metrics are evaluated at a binary threshold of 0.35. Alert levels use `LOW_MAX` (0.25) and `MEDIUM_MAX` (0.55).
 - **Honest data story.** `synthetic.py` exists so the pipeline is runnable and testable; it is documented everywhere as non-real data.
 - **Replaceable inputs.** Anything that produces a DataFrame with the columns in `features.py` plus `date` and `flood_next_48h` can be trained on without changing other code.
 - **Fail soft.** Live weather errors show a warning in the dashboard instead of crashing it.

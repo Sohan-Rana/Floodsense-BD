@@ -1,3 +1,7 @@
+from datetime import datetime, timedelta
+
+import pytest
+
 from floodsense import open_meteo
 from floodsense.open_meteo import summarize_hourly
 
@@ -18,9 +22,9 @@ def test_none_values_are_treated_as_zero():
     assert w.rain_24h == 0.0
 
 
-def test_fetch_weather_parses_response(monkeypatch):
-    precip = [0.5] * 169 + [1.0] * 72
-    times = [f"t{i}" for i in range(len(precip))]
+def _fake_api(monkeypatch, precip):
+    start = datetime(2026, 7, 1)  # 7 past days before "today" = 8 July
+    times = [(start + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(len(precip))]
 
     class FakeResponse:
         def raise_for_status(self):
@@ -34,6 +38,21 @@ def test_fetch_weather_parses_response(monkeypatch):
         return FakeResponse()
 
     monkeypatch.setattr(open_meteo.requests, "get", fake_get)
-    w = open_meteo.fetch_weather("sylhet")
-    assert w.forecast_rain_48h == 48.0
-    assert w.rain_24h == 12.0
+
+
+def test_fetch_weather_uses_current_hour(monkeypatch):
+    # 10 mm/h fell from 01:00 to 12:00 today; it is observed rain, not forecast.
+    precip = [0.0] * 240
+    precip[169:181] = [10.0] * 12
+    _fake_api(monkeypatch, precip)
+    now = datetime(2026, 7, 8, 12, 30, tzinfo=open_meteo.DHAKA)
+    w = open_meteo.fetch_weather("sylhet", now=now)
+    assert w.rain_24h == 120.0
+    assert w.rain_7d == 120.0
+    assert w.forecast_rain_48h == 0.0
+
+
+def test_fetch_weather_rejects_stale_data(monkeypatch):
+    _fake_api(monkeypatch, [0.0] * 240)
+    with pytest.raises(ValueError):
+        open_meteo.fetch_weather("sylhet", now=datetime(2026, 8, 1, tzinfo=open_meteo.DHAKA))

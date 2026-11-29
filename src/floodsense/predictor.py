@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import pandas as pd
@@ -11,6 +12,32 @@ from .config import DISTRICTS, HORIZON_HOURS
 from .features import FEATURES, estimate_river_ratio
 from .model import TrainedModel
 from .risk import impact_assessment, risk_level
+
+
+def validate_inputs(
+    rain_24h: float,
+    rain_72h: float,
+    rain_7d: float,
+    forecast_rain_48h: float,
+    river_level_ratio: float | None = None,
+    river_trend_24h: float = 0.0,
+    soil_moisture: float = 0.5,
+) -> None:
+    """Raise ValueError for impossible inputs."""
+    values = [rain_24h, rain_72h, rain_7d, forecast_rain_48h, river_trend_24h, soil_moisture]
+    if river_level_ratio is not None:
+        values.append(river_level_ratio)
+    if not all(math.isfinite(v) for v in values):
+        raise ValueError("All inputs must be finite numbers")
+    if min(rain_24h, rain_72h, rain_7d, forecast_rain_48h) < 0:
+        raise ValueError("Rainfall cannot be negative")
+    tol = 1e-6  # allow for floating point rounding in summed rainfall
+    if rain_24h > rain_72h + tol or rain_72h > rain_7d + tol:
+        raise ValueError("Rainfall totals must satisfy: 24 h <= 72 h <= 7 days")
+    if not 0.0 <= soil_moisture <= 1.0:
+        raise ValueError("soil_moisture must be between 0 and 1")
+    if river_level_ratio is not None and river_level_ratio < 0:
+        raise ValueError("river_level_ratio cannot be negative")
 
 
 @dataclass(frozen=True)
@@ -37,6 +64,9 @@ def predict(
 ) -> Prediction:
     if district_key not in DISTRICTS:
         raise KeyError(f"Unknown district '{district_key}'. Choose from: {', '.join(DISTRICTS)}")
+    validate_inputs(
+        rain_24h, rain_72h, rain_7d, forecast_rain_48h, river_level_ratio, river_trend_24h, soil_moisture
+    )
     d = DISTRICTS[district_key]
     if river_level_ratio is None:
         river_level_ratio = estimate_river_ratio(rain_7d)

@@ -16,7 +16,7 @@ from streamlit_folium import st_folium
 from floodsense.config import DISTRICTS
 from floodsense.model import ensure_model
 from floodsense.open_meteo import fetch_weather
-from floodsense.predictor import predict
+from floodsense.predictor import predict, validate_inputs
 
 LEVEL_COLORS = {"Low": "green", "Medium": "orange", "High": "red"}
 
@@ -26,6 +26,11 @@ st.set_page_config(page_title="FloodSense BD", page_icon="🌊", layout="wide")
 @st.cache_resource(show_spinner="Preparing model...")
 def get_model():
     return ensure_model()
+
+
+@st.cache_data(ttl=1800, show_spinner="Fetching weather...")
+def get_weather(district_key: str):
+    return fetch_weather(district_key)
 
 
 model = get_model()
@@ -47,25 +52,44 @@ if mode == "Manual scenario":
         soil_moisture=st.sidebar.slider("Soil moisture (0-1)", 0.1, 1.0, 0.7),
     )
 
-river_ratio = st.sidebar.slider(
-    "River level / danger level", 0.2, 1.6, 0.85, 0.01,
-    help="1.0 = danger level. Use a real gauge reading (for example from FFWC/BWDB) when available.",
-)
-river_trend = st.sidebar.slider("River trend over 24 h", -0.2, 0.3, 0.02, 0.01)
+gauges = {}  # live mode: district key -> (river level ratio, 24 h trend)
+if mode == "Manual scenario":
+    river_ratio = st.sidebar.slider(
+        "River level / danger level", 0.2, 1.6, 0.85, 0.01,
+        help="1.0 = danger level. This scenario value is applied to every district.",
+    )
+    river_trend = st.sidebar.slider("River trend over 24 h", -0.2, 0.3, 0.02, 0.01)
+    try:
+        validate_inputs(river_level_ratio=river_ratio, river_trend_24h=river_trend, **manual)
+    except ValueError as exc:
+        st.error(str(exc))
+        st.stop()
+else:
+    st.sidebar.caption("Optional: enter gauge readings (for example from FFWC/BWDB) per district.")
+    for key, d in DISTRICTS.items():
+        with st.sidebar.expander(f"{d.name_en} river gauge"):
+            if st.checkbox("I have a gauge reading", key=f"has_{key}"):
+                gauges[key] = (
+                    st.number_input("River level / danger level", 0.0, 2.0, 0.85, 0.01, key=f"ratio_{key}"),
+                    st.number_input("Change over 24 h", -0.5, 0.5, 0.0, 0.01, key=f"trend_{key}"),
+                )
 
 # ---- Predictions ----------------------------------------------------------------------
 rows, predictions, errors = [], {}, []
 for key, d in DISTRICTS.items():
     try:
         if mode == "Manual scenario":
-            inputs = manual
+            inputs = dict(manual, river_level_ratio=river_ratio, river_trend_24h=river_trend)
         else:
-            w = fetch_weather(key)
+            w = get_weather(key)
             inputs = dict(
                 rain_24h=w.rain_24h, rain_72h=w.rain_72h, rain_7d=w.rain_7d,
                 forecast_rain_48h=w.forecast_rain_48h, soil_moisture=w.soil_moisture,
             )
-        p = predict(model, key, river_level_ratio=river_ratio, river_trend_24h=river_trend, **inputs)
+            # Without a gauge reading, None makes predict() use the rainfall-based estimate.
+            ratio, trend = gauges.get(key, (None, 0.0))
+            inputs.update(river_level_ratio=ratio, river_trend_24h=trend)
+        p = predict(model, key, **inputs)
     except Exception as exc:  # network or API problems should not crash the dashboard
         errors.append(f"{d.name_en}: {exc}")
         continue
@@ -77,6 +101,7 @@ for key, d in DISTRICTS.items():
             "Flood probability": round(p.probability, 3),
             "Exposed people (est.)": p.exposed_population,
             "Exposed cropland ha (est.)": p.exposed_cropland_ha,
+            **({} if mode == "Manual scenario" else {"River data": "Gauge (entered)" if key in gauges else "Estimated"}),
         }
     )
 
@@ -84,6 +109,11 @@ for msg in errors:
     st.warning(f"Live weather unavailable: {msg}")
 if not predictions:
     st.stop()
+if mode != "Manual scenario" and any(k not in gauges for k in predictions):
+    st.warning(
+        "Some districts have no river gauge reading. Their river level is a crude estimate from "
+        "rainfall, so treat those results with extra caution."
+    )
 
 # ---- Map + table ----------------------------------------------------------------------
 left, right = st.columns([3, 2])

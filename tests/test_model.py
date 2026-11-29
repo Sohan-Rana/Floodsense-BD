@@ -50,3 +50,10 @@ def test_unknown_district_raises(trained):
     _, tm = trained
     with pytest.raises(KeyError):
         predict(tm, "atlantis", 1, 1, 1, 1)
+
+
+@pytest.mark.parametrize("rain", [(-1, 2, 3, 0), (200, 10, 5, 0), (1, 20, 10, 0), (float("nan"), 2, 3, 0)])
+def test_impossible_rainfall_raises(trained, rain):
+    _, tm = trained
+    with pytest.raises(ValueError):
+        predict(tm, "sylhet", *rain)
