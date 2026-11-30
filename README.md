@@ -1,6 +1,6 @@
 # 🌊 FloodSense BD
 
-**AI-powered flood forecasting and community early warning for Bangladesh.**
+**A prototype for flood risk forecasting and community early warning in Bangladesh.**
 *From Prediction to Protection.*
 
 ### 🚀 [Live Demo](https://floodsense-bd-dqzkbgynfmmauz9smkfwjk.streamlit.app/)
@@ -10,17 +10,27 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 
+> ⚠️ **Prototype only.** The app's model is trained on **synthetic data**. Do not act on its results. It is not an official flood warning.
+
 ## The problem
 
 Bangladesh is among the most flood-prone countries in the world. Official forecasts exist, but they are technical and rarely reach vulnerable households in plain Bangla with clear actions to take.
 
 ## What FloodSense BD does
 
-FloodSense BD combines rainfall, river level, soil wetness and terrain data with machine learning to estimate **where** flooding is likely, **when** (next 48 hours) and **how severe** the impact could be. It then turns the result into plain-language **Bangla and English early warnings** for vulnerable communities.
+FloodSense BD is a prototype that takes rainfall, river level, soil wetness and terrain inputs and uses machine learning to score flood risk for pilot districts over the next 48 hours. It shows indicative exposure estimates and turns each risk level into a **Bangla and English message**. Its real-world flood accuracy has not been tested.
 
 - **Recall-first evaluation:** metrics are reported at a low 0.35 threshold, because a missed flood costs more than a false alarm.
 - **Honest by design:** the bundled model is trained on synthetic data and is clearly labelled as such (see [limitations](#data-and-honest-limitations)).
 - **Open and modular:** data, model, risk and alert layers can each be replaced independently.
+
+## Data used
+
+| Part | Data | What it means |
+|---|---|---|
+| App model | Synthetic | Generated data, not observations |
+| App live mode | Open-Meteo rainfall (observed-period and forecast values from a weather model); soil moisture and, without a gauge entry, river level are estimated from rain | Live inputs, but the model is still trained on synthetic data |
+| [High river-flow experiment](experiments/README.md) | Open-Meteo daily rain and modelled river discharge, 2000-2025 | Location- and date-specific modelled data, not gauge measurements or flood records |
 
 ## Who it is for
 
@@ -41,18 +51,32 @@ Evaluated at a 0.35 probability threshold with `floodsense train` (default seed 
 
 > These numbers come from synthetic data and do **not** describe real-world accuracy. Validation on real FFWC / Sentinel-1 data is the next milestone.
 
-> **Not a replacement for official forecasts.** FloodSense BD is a decision-support layer that connects scientific forecasting, geospatial risk visualisation, localised impact intelligence and community-friendly alerts. Always follow warnings from the Flood Forecasting and Warning Centre (FFWC) and local authorities.
+> **Not a replacement for official forecasts.** Always follow warnings from the Flood Forecasting and Warning Centre (FFWC) and local authorities.
 
 ---
+
+## Experiment: high river-flow risk (Sunamganj)
+
+A separate [experiment](experiments/README.md) asks whether modelled river discharge will exceed a threshold on either of the next two days. The threshold (1369.88 m³/s) is the 90th percentile of 2000-2017 discharge, not an official danger level. It was trained on 2000-2017 and tested on 2018-2025.
+
+| Measure | Model | Persistence rule |
+|---|---|---|
+| New threshold crossings warned in advance (of 7) | 6 | 0 |
+| Positive days detected (of 119) | 108 | 105 |
+| False-alarm days | 5 | 7 |
+| Positive days detected while flow was not yet high (of 14) | 7 | 0 |
+| False-alarm days while flow was not yet high | 3 | 0 |
+
+The persistence rule warns only when flow is already above the threshold, so it cannot give advance warning of a new crossing. With only 7 crossings, the evidence is limited. Average precision was 0.938 for the model and 0.941 for today's discharge alone, so the model showed no overall ranking gain. These are **not verified floods**. The experiment is **not used by the app**.
 
 ## Features
 
 | Feature | What it does |
 |---|---|
-| AI flood prediction | Random-forest classifier outputs a 48 h flood probability per district |
+| Flood risk score (demo) | Random-forest classifier trained on synthetic data outputs a 48 h score per district |
 | Risk mapping | Interactive map with Low / Medium / High zones |
 | Live rainfall | Pulls past and forecast rainfall from the free Open-Meteo API |
-| Early warning | Clear alerts in **Bangla and English** with practical actions |
+| Alert messages (demo) | Sample messages in **Bangla and English** with practical actions |
 | Impact assessment | Indicative exposed population and cropland per district |
 | Risk dashboard | Streamlit app with map, table, feature importance and alerts |
 | CLI | `train`, `predict`, `demo` and `districts` commands |
@@ -60,7 +84,7 @@ Evaluated at a 0.35 probability threshold with `floodsense train` (default seed 
 ## Architecture
 
 ```
-Data sources         Weather · River levels · Satellite · Terrain
+Inputs               Rainfall · River level · Soil wetness · Terrain
       │
 Processing           Python · Pandas · feature engineering
       │
@@ -160,7 +184,7 @@ To get real results, supply a DataFrame with the same columns (see `features.py`
 
 - Positioned as a complement to official FFWC/BWDB warnings, never a replacement.
 - Recall-first evaluation threshold, with probability calibration and uncertainty bands planned.
-- Synthetic data and illustrative district attributes are disclosed everywhere they appear.
+- Synthetic training data and illustrative district attributes are disclosed in this README.
 - Planned per-district performance checks so no region is systematically under-warned.
 - Only public environmental data is used. No personal data is collected.
 
