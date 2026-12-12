@@ -207,4 +207,4 @@ MIT. See [LICENSE](LICENSE).
 
 ## Author
 
-**Sohan Rana** (SR), Software Engineering, Daffodil International University · Co-founder and COO, Honqio IT
+**Sohan Rana** (SR), Software Engineering, Daffodil International University 
