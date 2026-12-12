@@ -6,17 +6,10 @@ import argparse
 import json
 import sys
 
-from .config import DISTRICTS
+from .config import DISTRICTS, SCENARIOS
 from .model import DEFAULT_MODEL_DIR, ensure_model, save_model, train_model
 from .predictor import predict
 from .synthetic import generate_synthetic
-
-SCENARIOS = {
-    "dry spell": dict(rain_24h=0, rain_72h=2, rain_7d=10, forecast_rain_48h=3, river_level_ratio=0.45, soil_moisture=0.3),
-    "normal monsoon": dict(rain_24h=15, rain_72h=45, rain_7d=120, forecast_rain_48h=40, river_level_ratio=0.8, soil_moisture=0.6),
-    "heavy rain": dict(rain_24h=70, rain_72h=180, rain_7d=320, forecast_rain_48h=120, river_level_ratio=1.1, river_trend_24h=0.08, soil_moisture=0.9),
-}
-
 
 def _cmd_train(args: argparse.Namespace) -> int:
     df = generate_synthetic(years=args.years, seed=args.seed)

@@ -47,7 +47,7 @@ FloodSense BD is a prototype that takes rainfall, river level, soil wetness and 
 | Recall | 0.93 |
 | ROC-AUC | 0.97 |
 
-Evaluated at a 0.35 probability threshold with `floodsense train` (default seed 42). Alert levels use separate cut-offs: Low below 0.25, Medium from 0.25 to below 0.55, High from 0.55. The recall above therefore does not describe High warnings.
+Evaluated at a 0.35 probability threshold with `floodsense train` (default seed 42). Alert levels use separate cut-offs: Low below 0.25, Medium from 0.25 to below 0.55, High from 0.55. The recall above therefore does not describe High warnings. A supplied river level at or above the danger level (ratio 1.0) is always High. Exposure is shown as 0 when the level is Low.
 
 > These numbers come from synthetic data and do **not** describe real-world accuracy. Validation on real FFWC / Sentinel-1 data is the next milestone.
 
