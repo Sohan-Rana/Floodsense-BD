@@ -11,7 +11,7 @@ from .alerts import build_alert_bn, build_alert_en
 from .config import DISTRICTS, HORIZON_HOURS
 from .features import FEATURES, estimate_river_ratio
 from .model import TrainedModel
-from .risk import impact_assessment, risk_level
+from .risk import Impact, impact_assessment, risk_level
 
 
 def validate_inputs(
@@ -68,6 +68,8 @@ def predict(
         rain_24h, rain_72h, rain_7d, forecast_rain_48h, river_level_ratio, river_trend_24h, soil_moisture
     )
     d = DISTRICTS[district_key]
+    # Only a supplied reading can force High; the rainfall-based estimate is too crude for that.
+    at_danger_level = river_level_ratio is not None and river_level_ratio >= 1.0
     if river_level_ratio is None:
         river_level_ratio = estimate_river_ratio(rain_7d)
 
@@ -87,8 +89,8 @@ def predict(
         ]
     )[FEATURES]
     prob = float(model.estimator.predict_proba(row)[0, 1])
-    level = risk_level(prob)
-    impact = impact_assessment(district_key, prob)
+    level = "High" if at_danger_level else risk_level(prob)
+    impact = Impact(0, 0) if level == "Low" else impact_assessment(district_key, prob)
     return Prediction(
         district=district_key,
         probability=prob,

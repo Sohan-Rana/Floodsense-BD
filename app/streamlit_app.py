@@ -13,7 +13,7 @@ import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
-from floodsense.config import DISTRICTS
+from floodsense.config import DISTRICTS, SCENARIOS
 from floodsense.model import ensure_model
 from floodsense.open_meteo import fetch_weather
 from floodsense.predictor import predict, validate_inputs
@@ -42,23 +42,32 @@ st.caption("AI-powered flood risk forecasting and community early warning · Fro
 st.sidebar.header("Inputs")
 mode = st.sidebar.radio("Rainfall source", ["Manual scenario", "Live weather (Open-Meteo)"])
 
+# Sliders start in the dry scenario; the buttons below load the other examples.
+for name, value in SCENARIOS["dry spell"].items():
+    st.session_state.setdefault(name, value)
+
 manual = {}
 if mode == "Manual scenario":
+    for column, (label, scenario) in zip(
+        st.sidebar.columns(3),
+        [("Dry", "dry spell"), ("Monsoon", "normal monsoon"), ("Heavy rain", "heavy rain")],
+    ):
+        column.button(label, on_click=st.session_state.update, args=(SCENARIOS[scenario],))
     manual = dict(
-        rain_24h=st.sidebar.slider("Rain, last 24 h (mm)", 0, 250, 40),
-        rain_72h=st.sidebar.slider("Rain, last 72 h (mm)", 0, 500, 110),
-        rain_7d=st.sidebar.slider("Rain, last 7 days (mm)", 0, 900, 250),
-        forecast_rain_48h=st.sidebar.slider("Forecast rain, next 48 h (mm)", 0, 400, 80),
-        soil_moisture=st.sidebar.slider("Soil moisture (0-1)", 0.1, 1.0, 0.7),
+        rain_24h=st.sidebar.slider("Rain, last 24 h (mm)", 0, 250, key="rain_24h"),
+        rain_72h=st.sidebar.slider("Rain, last 72 h (mm)", 0, 500, key="rain_72h"),
+        rain_7d=st.sidebar.slider("Rain, last 7 days (mm)", 0, 900, key="rain_7d"),
+        forecast_rain_48h=st.sidebar.slider("Forecast rain, next 48 h (mm)", 0, 400, key="forecast_rain_48h"),
+        soil_moisture=st.sidebar.slider("Soil moisture (0-1)", 0.1, 1.0, key="soil_moisture"),
     )
 
 gauges = {}  # live mode: district key -> (river level ratio, 24 h trend)
 if mode == "Manual scenario":
     river_ratio = st.sidebar.slider(
-        "River level / danger level", 0.2, 1.6, 0.85, 0.01,
+        "River level / danger level", 0.2, 1.6, step=0.01, key="river_level_ratio",
         help="1.0 = danger level. This scenario value is applied to every district.",
     )
-    river_trend = st.sidebar.slider("River trend over 24 h", -0.2, 0.3, 0.02, 0.01)
+    river_trend = st.sidebar.slider("River trend over 24 h", -0.2, 0.3, step=0.01, key="river_trend_24h")
     try:
         validate_inputs(river_level_ratio=river_ratio, river_trend_24h=river_trend, **manual)
     except ValueError as exc:

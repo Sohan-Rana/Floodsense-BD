@@ -49,3 +49,10 @@ MEDIUM_MAX = 0.55
 ALERT_THRESHOLD = 0.35
 
 LEVELS = ("Low", "Medium", "High")
+
+# Example inputs shared by the CLI demo and the dashboard buttons.
+SCENARIOS = {
+    "dry spell": dict(rain_24h=0, rain_72h=2, rain_7d=10, forecast_rain_48h=3, river_level_ratio=0.45, river_trend_24h=0.0, soil_moisture=0.3),
+    "normal monsoon": dict(rain_24h=15, rain_72h=45, rain_7d=120, forecast_rain_48h=40, river_level_ratio=0.8, river_trend_24h=0.0, soil_moisture=0.6),
+    "heavy rain": dict(rain_24h=70, rain_72h=180, rain_7d=320, forecast_rain_48h=120, river_level_ratio=1.1, river_trend_24h=0.08, soil_moisture=0.9),
+}
