@@ -43,9 +43,9 @@ def test_alert_card_follows_district_and_language(app):
 
 def test_alert_card_uses_risk_colour(app):
     at = app.run()
-    assert "#4ADE80" in alert_card(at)  # dry scenario: Low = green
+    assert "#15803D" in alert_card(at)  # dry scenario: Low = green
     next(b for b in at.button if b.label == "Heavy rain").click().run()
-    assert "#F87171" in alert_card(at)  # High = red
+    assert "#B91C1C" in alert_card(at)  # High = red
 
 
 
@@ -60,7 +60,7 @@ def test_selected_district_shows_risk_and_probability_cards(app):
     assert "Low risk" in stat_cards(at) and "next 48 hours" in stat_cards(at)
     next(b for b in at.button if b.label == "Heavy rain").click().run()
     cards = stat_cards(at)
-    assert "High risk" in cards and "#F87171" in cards
+    assert "High risk" in cards and "#B91C1C" in cards
     assert re.search(r'fs-stat-value">\d+%<', cards)
 
 def test_summary_shows_only_levels_with_districts(app):
