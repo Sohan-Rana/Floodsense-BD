@@ -23,12 +23,12 @@ from floodsense.model import ensure_model
 from floodsense.open_meteo import DHAKA, fetch_weather
 from floodsense.predictor import predict, validate_inputs
 
-# Risk palette (dark theme). Keep in step with the red / orange / green colours in .streamlit/config.toml.
+# Risk palette (light theme). Keep in step with the red / orange / green colours in .streamlit/config.toml.
 RISK = {
     # "map" is a deeper shade for the light, full-colour map tiles.
-    "High": {"color": "#F87171", "tint": "rgba(248, 113, 113, 0.10)", "name": "red", "map": "#DC2626"},
-    "Medium": {"color": "#FBBF24", "tint": "rgba(251, 191, 36, 0.09)", "name": "orange", "map": "#D97706"},
-    "Low": {"color": "#4ADE80", "tint": "rgba(74, 222, 128, 0.08)", "name": "green", "map": "#16A34A"},
+    "High": {"color": "#B91C1C", "tint": "rgba(185, 28, 28, 0.10)", "name": "red", "map": "#DC2626"},
+    "Medium": {"color": "#B45309", "tint": "rgba(180, 83, 9, 0.09)", "name": "orange", "map": "#D97706"},
+    "Low": {"color": "#15803D", "tint": "rgba(21, 128, 61, 0.08)", "name": "green", "map": "#16A34A"},
 }
 FEATURE_LABELS = {
     "rain_24h": "Rain, 24 h",
@@ -51,17 +51,17 @@ CSS = """
 @media (max-width: 640px) { .block-container { padding-top: 4rem; } }
 .fs-label {
   font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-  color: #A3A3A3; margin: 0.75rem 0 0.15rem;
+  color: #525252; margin: 0.75rem 0 0.15rem;
 }
 /* Sidebar scenario buttons: compact, and the active one tinted like the segmented control. */
 [data-testid="stSidebar"] [data-testid^="stBaseButton"] {
   padding: 0.25rem 0.4rem; min-height: 2.25rem; font-size: 0.875rem; white-space: nowrap;
 }
 [data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {
-  background: rgba(96, 165, 250, 0.14); color: #BFDBFE; border-color: rgba(96, 165, 250, 0.55);
+  background: rgba(37, 99, 235, 0.14); color: #1D4ED8; border-color: rgba(37, 99, 235, 0.55);
 }
 [data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:hover {
-  background: rgba(96, 165, 250, 0.22); color: #DBEAFE; border-color: #60A5FA;
+  background: rgba(37, 99, 235, 0.22); color: #1E40AF; border-color: #2563EB;
 }
 .fs-alert {
   border-left: 4px solid var(--c); background: var(--t); border-radius: 10px;
@@ -71,19 +71,19 @@ CSS = """
   font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; color: var(--c);
   text-transform: uppercase;
 }
-.fs-alert-msg { font-size: 1.05rem; line-height: 1.65; color: #F5F5F5; margin: 0.5rem 0 0.4rem; }
-.fs-alert-note { font-size: 0.82rem; line-height: 1.5; color: #A3A3A3; margin: 0; }
+.fs-alert-msg { font-size: 1.05rem; line-height: 1.65; color: #171717; margin: 0.5rem 0 0.4rem; }
+.fs-alert-note { font-size: 0.82rem; line-height: 1.5; color: #525252; margin: 0; }
 .fs-alert-msg:first-child { margin-top: 0; }
 /* Big risk + probability cards above the alert. */
 .fs-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
-.fs-stat { border: 1px solid #2E2E2E; background: #1C1C1C; border-radius: 10px; padding: 1rem 1.25rem; }
+.fs-stat { border: 1px solid #E5E5E5; background: #F7F7F7; border-radius: 10px; padding: 1rem 1.25rem; }
 .fs-stat-risk { border-color: var(--c); background: var(--t); }
 .fs-stat-label {
-  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #A3A3A3;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #525252;
 }
-.fs-stat-value { font-size: 2.6rem; font-weight: 650; line-height: 1.15; margin: 0.3rem 0 0.35rem; color: #F5F5F5; }
+.fs-stat-value { font-size: 2.6rem; font-weight: 650; line-height: 1.15; margin: 0.3rem 0 0.35rem; color: #171717; }
 .fs-stat-risk .fs-stat-value { color: var(--c); }
-.fs-stat-sub { font-size: 0.85rem; color: #A3A3A3; }
+.fs-stat-sub { font-size: 0.85rem; color: #525252; }
 /* No fullscreen button on the table or the "How the model works" chart. */
 [data-testid="stElementToolbar"] button[aria-label="Fullscreen"] { display: none; }
 </style>
@@ -351,7 +351,7 @@ with right:
             "District": st.column_config.TextColumn("District"),
             "Risk": st.column_config.TextColumn("Risk", width="small"),
             "Flood probability": st.column_config.ProgressColumn(
-                "Probability", min_value=0, max_value=100, format="%d%%", color="#A3A3A3",
+                "Probability", min_value=0, max_value=100, format="%d%%", color="#525252",
                 width="medium" if mode == MANUAL else 130,
             ),
             "Exposed people (est.)": st.column_config.NumberColumn(
