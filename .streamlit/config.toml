@@ -1,4 +1,4 @@
-# FloodSense BD theme (dark, neutral greys).
+# FloodSense BD theme (light, neutral greys).
 # Blue is reserved for controls; red / orange / green are reserved for High / Medium / Low risk
 # (the same values are mirrored in RISK in app/streamlit_app.py for the map and alert card).
 
@@ -9,15 +9,15 @@ toolbarMode = "minimal"
 gatherUsageStats = false
 
 [theme]
-base = "dark"
-primaryColor = "#60A5FA"
-backgroundColor = "#111111"
-secondaryBackgroundColor = "#1C1C1C"
-textColor = "#E5E5E5"
-linkColor = "#60A5FA"
-borderColor = "#2E2E2E"
-dataframeBorderColor = "#262626"
-dataframeHeaderBackgroundColor = "#181818"
+base = "light"
+primaryColor = "#2563EB"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F5F5"
+textColor = "#171717"
+linkColor = "#2563EB"
+borderColor = "#E5E5E5"
+dataframeBorderColor = "#E5E5E5"
+dataframeHeaderBackgroundColor = "#F5F5F5"
 showSidebarBorder = true
 
 # Inter for Latin text; Hind Siliguri covers Bangla (Inter has no Bengali glyphs).
@@ -30,21 +30,21 @@ metricValueFontWeight = 600
 baseRadius = "10px"
 buttonRadius = "8px"
 
-# Risk palette (lighter shades so they stay readable on the dark background).
-redColor = "#F87171"
-redBackgroundColor = "#3A1D1D"
-redTextColor = "#FCA5A5"
-orangeColor = "#FBBF24"
-orangeBackgroundColor = "#3A2E17"
-orangeTextColor = "#FCD34D"
-greenColor = "#4ADE80"
-greenBackgroundColor = "#173326"
-greenTextColor = "#86EFAC"
-grayBackgroundColor = "#1C1C1C"
-grayTextColor = "#D4D4D4"
+# Risk palette (deeper shades so they stay readable on the light background).
+redColor = "#B91C1C"
+redBackgroundColor = "#FEE2E2"
+redTextColor = "#991B1B"
+orangeColor = "#B45309"
+orangeBackgroundColor = "#FEF3C7"
+orangeTextColor = "#92400E"
+greenColor = "#15803D"
+greenBackgroundColor = "#DCFCE7"
+greenTextColor = "#166534"
+grayBackgroundColor = "#F5F5F5"
+grayTextColor = "#404040"
 
 chartCategoricalColors = ["#737373"]
 
 [theme.sidebar]
-backgroundColor = "#0A0A0A"
-secondaryBackgroundColor = "#1C1C1C"
+backgroundColor = "#FAFAFA"
+secondaryBackgroundColor = "#FFFFFF"
