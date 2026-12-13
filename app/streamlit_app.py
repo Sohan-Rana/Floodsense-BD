@@ -2,25 +2,95 @@
 
 from __future__ import annotations
 
+import html
 import sys
+from collections import Counter
+from contextlib import nullcontext
+from datetime import datetime
 from pathlib import Path
 
 # Make the `src/` package importable on hosts (e.g. Streamlit Cloud) that do not install it.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import altair as alt
 import folium
 import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
-from floodsense.config import DISTRICTS, SCENARIOS
+from floodsense.config import DISTRICTS, HORIZON_HOURS, LOW_MAX, MEDIUM_MAX, SCENARIOS
 from floodsense.model import ensure_model
-from floodsense.open_meteo import fetch_weather
+from floodsense.open_meteo import DHAKA, fetch_weather
 from floodsense.predictor import predict, validate_inputs
 
-LEVEL_COLORS = {"Low": "green", "Medium": "orange", "High": "red"}
+# Risk palette (dark theme). Keep in step with the red / orange / green colours in .streamlit/config.toml.
+RISK = {
+    # "map" is a deeper shade for the light, full-colour map tiles.
+    "High": {"color": "#F87171", "tint": "rgba(248, 113, 113, 0.10)", "name": "red", "map": "#DC2626"},
+    "Medium": {"color": "#FBBF24", "tint": "rgba(251, 191, 36, 0.09)", "name": "orange", "map": "#D97706"},
+    "Low": {"color": "#4ADE80", "tint": "rgba(74, 222, 128, 0.08)", "name": "green", "map": "#16A34A"},
+}
+FEATURE_LABELS = {
+    "rain_24h": "Rain, 24 h",
+    "rain_72h": "Rain, 72 h",
+    "rain_7d": "Rain, 7 days",
+    "forecast_rain_48h": "Forecast, 48 h",
+    "river_level_ratio": "River level",
+    "river_trend_24h": "River trend",
+    "soil_moisture": "Soil moisture",
+    "elevation_m": "Elevation",
+    "river_dist_km": "River distance",
+}
+MANUAL, LIVE = "Manual", "Live weather"
+BANGLA, ENGLISH = "বাংলা", "English"
 
-st.set_page_config(page_title="FloodSense BD", page_icon="🌊", layout="wide")
+CSS = """
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap");
+.block-container { padding-top: 2.25rem; padding-bottom: 3rem; max-width: 1200px; }
+@media (max-width: 640px) { .block-container { padding-top: 4rem; } }
+.fs-label {
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: #A3A3A3; margin: 0.75rem 0 0.15rem;
+}
+/* Sidebar scenario buttons: compact, and the active one tinted like the segmented control. */
+[data-testid="stSidebar"] [data-testid^="stBaseButton"] {
+  padding: 0.25rem 0.4rem; min-height: 2.25rem; font-size: 0.875rem; white-space: nowrap;
+}
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {
+  background: rgba(96, 165, 250, 0.14); color: #BFDBFE; border-color: rgba(96, 165, 250, 0.55);
+}
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:hover {
+  background: rgba(96, 165, 250, 0.22); color: #DBEAFE; border-color: #60A5FA;
+}
+.fs-alert {
+  border-left: 4px solid var(--c); background: var(--t); border-radius: 10px;
+  padding: 1rem 1.25rem;
+}
+.fs-alert-meta {
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; color: var(--c);
+  text-transform: uppercase;
+}
+.fs-alert-msg { font-size: 1.05rem; line-height: 1.65; color: #F5F5F5; margin: 0.5rem 0 0.4rem; }
+.fs-alert-note { font-size: 0.82rem; line-height: 1.5; color: #A3A3A3; margin: 0; }
+.fs-alert-msg:first-child { margin-top: 0; }
+/* Big risk + probability cards above the alert. */
+.fs-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
+.fs-stat { border: 1px solid #2E2E2E; background: #1C1C1C; border-radius: 10px; padding: 1rem 1.25rem; }
+.fs-stat-risk { border-color: var(--c); background: var(--t); }
+.fs-stat-label {
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #A3A3A3;
+}
+.fs-stat-value { font-size: 2.6rem; font-weight: 650; line-height: 1.15; margin: 0.3rem 0 0.35rem; color: #F5F5F5; }
+.fs-stat-risk .fs-stat-value { color: var(--c); }
+.fs-stat-sub { font-size: 0.85rem; color: #A3A3A3; }
+/* No fullscreen button on the table or the "How the model works" chart. */
+[data-testid="stElementToolbar"] button[aria-label="Fullscreen"] { display: none; }
+</style>
+"""
+
+st.set_page_config(page_title="FloodSense BD", page_icon=":material/flood:", layout="wide", initial_sidebar_state=320)
+st.html(CSS)
 
 
 @st.cache_resource(show_spinner="Preparing model...")
@@ -28,140 +98,304 @@ def get_model():
     return ensure_model()
 
 
-@st.cache_data(ttl=1800, show_spinner="Fetching weather...")
+@st.cache_data(ttl=1800, show_spinner=False)
 def get_weather(district_key: str):
-    return fetch_weather(district_key)
+    return fetch_weather(district_key), datetime.now(DHAKA)
+
+
+def compact(n: float) -> str:
+    """1875000 -> '1.9M', 150000 -> '150k'."""
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M"
+    if n >= 1_000:
+        return f"{n / 1_000:.0f}k"
+    return f"{n:,.0f}"
+
+
+def label(text: str) -> None:
+    st.html(f'<p class="fs-label">{html.escape(text)}</p>')
 
 
 model = get_model()
 
-st.title("🌊 FloodSense BD")
-st.caption("AI-powered flood risk forecasting and community early warning · From Prediction to Protection")
-
 # ---- Sidebar inputs -------------------------------------------------------------------
-st.sidebar.header("Inputs")
-mode = st.sidebar.radio("Rainfall source", ["Manual scenario", "Live weather (Open-Meteo)"])
-
 # Sliders start in the dry scenario; the buttons below load the other examples.
 for name, value in SCENARIOS["dry spell"].items():
     st.session_state.setdefault(name, value)
 
-manual = {}
-if mode == "Manual scenario":
-    for column, (label, scenario) in zip(
-        st.sidebar.columns(3),
-        [("Dry", "dry spell"), ("Monsoon", "normal monsoon"), ("Heavy rain", "heavy rain")],
-    ):
-        column.button(label, on_click=st.session_state.update, args=(SCENARIOS[scenario],))
-    manual = dict(
-        rain_24h=st.sidebar.slider("Rain, last 24 h (mm)", 0, 250, key="rain_24h"),
-        rain_72h=st.sidebar.slider("Rain, last 72 h (mm)", 0, 500, key="rain_72h"),
-        rain_7d=st.sidebar.slider("Rain, last 7 days (mm)", 0, 900, key="rain_7d"),
-        forecast_rain_48h=st.sidebar.slider("Forecast rain, next 48 h (mm)", 0, 400, key="forecast_rain_48h"),
-        soil_moisture=st.sidebar.slider("Soil moisture (0-1)", 0.1, 1.0, key="soil_moisture"),
+manual, gauges = {}, {}  # gauges (live mode): district key -> (river level ratio, 24 h trend)
+with st.sidebar:
+    label("Data source")
+    mode = st.segmented_control(
+        "Data source", [MANUAL, LIVE], default=MANUAL, required=True, key="mode",
+        label_visibility="collapsed", width="stretch",
     )
 
-gauges = {}  # live mode: district key -> (river level ratio, 24 h trend)
-if mode == "Manual scenario":
-    river_ratio = st.sidebar.slider(
-        "River level / danger level", 0.2, 1.6, step=0.01, key="river_level_ratio",
-        help="1.0 = danger level. This scenario value is applied to every district.",
-    )
-    river_trend = st.sidebar.slider("River trend over 24 h", -0.2, 0.3, step=0.01, key="river_trend_24h")
+    if mode == MANUAL:
+        label("Scenario")
+        scenarios = [("Dry", "dry spell"), ("Monsoon", "normal monsoon"), ("Heavy rain", "heavy rain")]
+        for column, (text, scenario) in zip(st.columns(3, gap="xsmall"), scenarios):
+            active = all(st.session_state.get(k) == v for k, v in SCENARIOS[scenario].items())
+            with column:
+                st.button(
+                    text, on_click=st.session_state.update, args=(SCENARIOS[scenario],),
+                    type="primary" if active else "secondary", width="stretch",
+                )
+
+        label("Rainfall")
+        manual = dict(
+            rain_24h=st.slider("Last 24 hours", 0, 250, key="rain_24h", format="%d mm"),
+            rain_72h=st.slider("Last 72 hours", 0, 500, key="rain_72h", format="%d mm"),
+            rain_7d=st.slider("Last 7 days", 0, 900, key="rain_7d", format="%d mm"),
+            forecast_rain_48h=st.slider("Forecast, next 48 hours", 0, 400, key="forecast_rain_48h", format="%d mm"),
+        )
+        label("Ground and river")
+        manual["soil_moisture"] = st.slider(
+            "Soil moisture", 0.1, 1.0, key="soil_moisture", format="%.2f", help="0 = dry, 1 = saturated.",
+        )
+        river_ratio = st.slider(
+            "River level ÷ danger level", 0.2, 1.6, step=0.01, key="river_level_ratio", format="%.2f",
+            help="1.0 = danger level. This scenario value is applied to every district.",
+        )
+        river_trend = st.slider(
+            "River trend over 24 h", -0.2, 0.3, step=0.01, key="river_trend_24h", format="%+.2f",
+        )
+    else:
+        label("River gauges (optional)")
+        st.caption(
+            "Rainfall and soil moisture come from Open-Meteo. Switch on a district to enter its river gauge "
+            "reading (for example from FFWC/BWDB); the others use a rough estimate from rainfall."
+        )
+        for key, d in DISTRICTS.items():
+            if st.toggle(d.name_en, key=f"has_{key}"):
+                level_col, trend_col = st.columns(2, gap="xsmall")
+                gauges[key] = (
+                    level_col.number_input(
+                        "Level ÷ danger", 0.0, 2.0, 0.85, 0.01, key=f"ratio_{key}", format="%.2f",
+                        help="River level divided by the local danger level (1.0 = danger level).",
+                    ),
+                    trend_col.number_input(
+                        "24 h change", -0.5, 0.5, 0.0, 0.01, key=f"trend_{key}", format="%.2f",
+                        help="Change in the level ratio over the last 24 hours.",
+                    ),
+                )
+
+# ---- Header ---------------------------------------------------------------------------
+with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+    st.title("FloodSense BD", anchor=False, width="content")
+    st.badge("Prototype · synthetic training data", color="gray")
+
+if mode == MANUAL:
     try:
         validate_inputs(river_level_ratio=river_ratio, river_trend_24h=river_trend, **manual)
     except ValueError as exc:
-        st.error(str(exc))
+        st.error(str(exc), icon=":material/error:")
         st.stop()
-else:
-    st.sidebar.caption("Optional: enter gauge readings (for example from FFWC/BWDB) per district.")
-    for key, d in DISTRICTS.items():
-        with st.sidebar.expander(f"{d.name_en} river gauge"):
-            if st.checkbox("I have a gauge reading", key=f"has_{key}"):
-                gauges[key] = (
-                    st.number_input("River level / danger level", 0.0, 2.0, 0.85, 0.01, key=f"ratio_{key}"),
-                    st.number_input("Change over 24 h", -0.5, 0.5, 0.0, 0.01, key=f"trend_{key}"),
-                )
 
 # ---- Predictions ----------------------------------------------------------------------
-rows, predictions, errors = [], {}, []
-for key, d in DISTRICTS.items():
-    try:
-        if mode == "Manual scenario":
-            inputs = dict(manual, river_level_ratio=river_ratio, river_trend_24h=river_trend)
-        else:
-            w = get_weather(key)
-            inputs = dict(
-                rain_24h=w.rain_24h, rain_72h=w.rain_72h, rain_7d=w.rain_7d,
-                forecast_rain_48h=w.forecast_rain_48h, soil_moisture=w.soil_moisture,
-            )
-            # Without a gauge reading, None makes predict() use the rainfall-based estimate.
-            ratio, trend = gauges.get(key, (None, 0.0))
-            inputs.update(river_level_ratio=ratio, river_trend_24h=trend)
-        p = predict(model, key, **inputs)
-    except Exception as exc:  # network or API problems should not crash the dashboard
-        errors.append(f"{d.name_en}: {exc}")
-        continue
-    predictions[key] = p
-    rows.append(
-        {
-            "District": d.name_en,
-            "Risk": p.level,
-            "Flood probability": round(p.probability, 3),
-            "Exposed people (est.)": p.exposed_population,
-            "Exposed cropland ha (est.)": p.exposed_cropland_ha,
-            **({} if mode == "Manual scenario" else {"River data": "Gauge (entered)" if key in gauges else "Estimated"}),
-        }
-    )
+rows, predictions, errors, fetched = [], {}, [], []
+with st.spinner("Fetching live rainfall...") if mode == LIVE else nullcontext():
+    for key, d in DISTRICTS.items():
+        try:
+            if mode == MANUAL:
+                inputs = dict(manual, river_level_ratio=river_ratio, river_trend_24h=river_trend)
+            else:
+                w, fetched_at = get_weather(key)
+                fetched.append(fetched_at)
+                inputs = dict(
+                    rain_24h=w.rain_24h, rain_72h=w.rain_72h, rain_7d=w.rain_7d,
+                    forecast_rain_48h=w.forecast_rain_48h, soil_moisture=w.soil_moisture,
+                )
+                # Without a gauge reading, None makes predict() use the rainfall-based estimate.
+                ratio, trend = gauges.get(key, (None, 0.0))
+                inputs.update(river_level_ratio=ratio, river_trend_24h=trend)
+            p = predict(model, key, **inputs)
+        except Exception as exc:  # network or API problems should not crash the dashboard
+            errors.append(f"{d.name_en}: {exc}")
+            continue
+        predictions[key] = p
+        rows.append(
+            {
+                "District": d.name_en,
+                "Risk": p.level,
+                "Flood probability": round(p.probability * 100),
+                "Exposed people (est.)": p.exposed_population or None,  # blank (—) when Low
+                **({} if mode == MANUAL else {"River": "Gauge" if key in gauges else "Est."}),
+            }
+        )
 
-for msg in errors:
-    st.warning(f"Live weather unavailable: {msg}")
+source = "Manual scenario" if mode == MANUAL else "Live rainfall from Open-Meteo"
+if fetched:
+    source += f" · fetched {min(fetched):%H:%M} Dhaka time"
+st.caption(f"{HORIZON_HOURS}-hour flood risk for {len(DISTRICTS)} pilot districts in Bangladesh · {source}")
+
+if errors:
+    st.warning(
+        "Live weather is unavailable for some districts:\n\n" + "\n".join(f"- {e}" for e in errors),
+        icon=":material/cloud_off:",
+    )
 if not predictions:
     st.stop()
-if mode != "Manual scenario" and any(k not in gauges for k in predictions):
-    st.warning(
-        "Some districts have no river gauge reading. Their river level is a crude estimate from "
-        "rainfall, so treat those results with extra caution."
+
+# ---- Early warning --------------------------------------------------------------------
+st.subheader("Early warning", anchor=False)
+with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+    choice = st.pills(
+        "District", list(predictions), default=next(iter(predictions)), required=True, key="district",
+        format_func=lambda k: DISTRICTS[k].name_en, label_visibility="collapsed", width="stretch", wrap=True,
+    )
+    lang = st.segmented_control(
+        "Language", [BANGLA, ENGLISH], default=BANGLA, required=True, key="lang", label_visibility="collapsed",
     )
 
+p, d = predictions[choice], DISTRICTS[choice]
+style = RISK[p.level]
+message, _, note = (p.alert_bn if lang == BANGLA else p.alert_en).partition("\n")
+colours = f'--c:{style["color"]};--t:{style["tint"]}'
+st.html(
+    f'<div class="fs-stats" style="{colours}">'
+    '<div class="fs-stat fs-stat-risk">'
+    '<div class="fs-stat-label">Risk level</div>'
+    f'<div class="fs-stat-value">{p.level} risk</div>'
+    f'<div class="fs-stat-sub">Low &lt; {LOW_MAX:.0%} · Medium {LOW_MAX:.0%}–{MEDIUM_MAX:.0%} · High &gt; {MEDIUM_MAX:.0%} or river at danger</div>'
+    "</div>"
+    '<div class="fs-stat">'
+    '<div class="fs-stat-label">Flood probability</div>'
+    f'<div class="fs-stat-value">{p.probability:.0%}</div>'
+    f'<div class="fs-stat-sub">Within the next {HORIZON_HOURS} hours</div>'
+    "</div>"
+    "</div>"
+)
+meta = []  # risk and probability are in the cards above; exposure only matters above Low
+if p.level != "Low":
+    meta = [f"~{compact(p.exposed_population)} people exposed", f"~{compact(p.exposed_cropland_ha)} ha cropland"]
+st.html(
+    f'<div class="fs-alert" style="{colours}">'
+    + (f'<div class="fs-alert-meta">{html.escape(" · ".join(meta))}</div>' if meta else "")
+    + f'<p class="fs-alert-msg" lang="{"bn" if lang == BANGLA else "en"}">{html.escape(message)}</p>'
+    f'<p class="fs-alert-note">{html.escape(note)}</p>'
+    "</div>"
+)
+
+# ---- District overview ----------------------------------------------------------------
+st.space("small")
+st.subheader("District overview", anchor=False)
+counts = Counter(p.level for p in predictions.values())
+# Only levels with at least one district get a card; cards keep a fixed width (quarter row).
+levels = [level for level in ("High", "Medium", "Low") if counts[level]]
+cards = st.columns(4, gap="small")
+for column, level in zip(cards, levels):
+    column.metric(f":{RISK[level]['name']}[●] {level} risk", f"{counts[level]} of {len(predictions)}", border=True)
+cards[len(levels)].metric(
+    "Exposed people (est.)", compact(sum(p.exposed_population for p in predictions.values())), border=True,
+    help="Indicative screening estimate: district population × low-lying share × flood probability.",
+)
+
+st.space("small")
+
 # ---- Map + table ----------------------------------------------------------------------
-left, right = st.columns([3, 2])
+left, right = st.columns([1, 1], gap="medium")
 with left:
-    st.subheader("Risk map")
-    fmap = folium.Map(location=[25.0, 90.6], zoom_start=7, tiles="OpenStreetMap")
+    fmap = folium.Map(
+        location=[25.0, 90.6], zoom_start=7, tiles="OpenStreetMap",
+        scrollWheelZoom=False, zoom_control=True,
+    )
     for key, p in predictions.items():
-        d = DISTRICTS[key]
+        d, color = DISTRICTS[key], RISK[p.level]["map"]
+        radius = 9 + 13 * p.probability
+        # White halo underneath keeps circles readable over the busy, full-colour tiles.
+        folium.CircleMarker(
+            location=[d.lat, d.lon], radius=radius, color="#FFFFFF", weight=5, opacity=0.9, fill=False,
+            interactive=False,
+        ).add_to(fmap)
         folium.CircleMarker(
             location=[d.lat, d.lon],
-            radius=14,
-            color=LEVEL_COLORS[p.level],
+            radius=radius,
+            color=color,
+            weight=2,
             fill=True,
-            fill_opacity=0.6,
-            tooltip=f"{d.name_en} ({d.name_bn}): {p.level} ({p.probability:.0%})",
+            fill_color=color,
+            fill_opacity=0.35,
+            tooltip=f"<b>{d.name_en}</b> · {d.name_bn}<br>{p.level} risk · {p.probability:.0%}",
         ).add_to(fmap)
-    st_folium(fmap, height=450, use_container_width=True, returned_objects=[])
+        # Name label: an invisible marker with a permanent tooltip, so no marker images are loaded.
+        folium.CircleMarker(
+            location=[d.lat, d.lon], radius=0, weight=0, interactive=False,
+            tooltip=folium.Tooltip(
+                d.name_en, sticky=False, permanent=True, direction="right",
+                offset=(int(radius + 3), 0), class_name="fs-map-label",
+            ),
+        ).add_to(fmap)
+    fmap.get_root().header.add_child(folium.Element(
+        "<style>.leaflet-container{font-family:Inter,system-ui,sans-serif}"
+        ".fs-map-label{background:none;border:0;box-shadow:none;padding:0;color:#111111;"
+        "font:700 11px Inter,system-ui,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}"
+        ".fs-map-label:before{display:none}"
+        ".leaflet-control-attribution{font-size:10px!important}</style>"
+    ))
+    lats = [DISTRICTS[k].lat for k in predictions]
+    lons = [DISTRICTS[k].lon for k in predictions]
+    fmap.fit_bounds([[min(lats), min(lons)], [max(lats), max(lons)]], padding=(70, 70))
+    st_folium(fmap, height=380, use_container_width=True, returned_objects=[], key="map")
 
 with right:
-    st.subheader("District overview")
-    st.dataframe(pd.DataFrame(rows).sort_values("Flood probability", ascending=False), hide_index=True)
-    st.subheader("What drives the model")
-    st.bar_chart(pd.Series(model.importances, name="importance"))
+    # Sort on the exact probability (rows and predictions share an order), not the rounded %.
+    probabilities = [p.probability for p in predictions.values()]
+    table = pd.DataFrame(rows).iloc[sorted(range(len(rows)), key=lambda i: -probabilities[i])]
+    st.dataframe(
+        table.style.map(lambda v: f"color: {RISK[v]['color']}; font-weight: 600", subset=["Risk"]),
+        hide_index=True,
+        width="stretch",
+        placeholder="—",
+        column_config={
+            "District": st.column_config.TextColumn("District"),
+            "Risk": st.column_config.TextColumn("Risk", width="small"),
+            "Flood probability": st.column_config.ProgressColumn(
+                "Probability", min_value=0, max_value=100, format="%d%%", color="#A3A3A3",
+                width="medium" if mode == MANUAL else 130,
+            ),
+            "Exposed people (est.)": st.column_config.NumberColumn(
+                "Exposed", format="compact", width="small", help="Estimated people exposed. Blank when risk is Low.",
+            ),
+            "River": st.column_config.TextColumn("River", width=64, help="Gauge = entered reading. Est. = estimated from rainfall."),
+        },
+    )
+    st.caption("Circle size and colour on the map show each district's flood probability and risk level.")
+    if mode == LIVE and any(k not in gauges for k in predictions):
+        st.caption(
+            ":material/info: Districts marked *Est.* have no gauge reading. Their river level is a "
+            "rough estimate from rainfall, so treat those results with extra caution."
+        )
 
-# ---- Alerts ---------------------------------------------------------------------------
-st.subheader("Early warning")
-choice = st.selectbox(
-    "District", list(predictions), format_func=lambda k: f"{DISTRICTS[k].name_en} ({DISTRICTS[k].name_bn})"
-)
-p = predictions[choice]
-c1, c2, c3 = st.columns(3)
-c1.metric("Flood probability (48 h)", f"{p.probability:.0%}")
-c2.metric("Risk level", p.level)
-c3.metric("Exposed people (est.)", f"{p.exposed_population:,}")
-tab_bn, tab_en = st.tabs(["বাংলা", "English"])
-tab_bn.info(p.alert_bn)
-tab_en.info(p.alert_en)
+# ---- About the model ------------------------------------------------------------------
+st.space("small")
+with st.expander("How the model works", icon=":material/insights:"):
+    st.markdown(
+        f"A random forest estimates the chance of a flood in the next {HORIZON_HOURS} hours. "
+        f"Below {LOW_MAX:.0%} is **Low**, {LOW_MAX:.0%} to {MEDIUM_MAX:.0%} is **Medium**, and "
+        f"{MEDIUM_MAX:.0%} or more is **High**. A river gauge reading at or above the danger level is "
+        "always High. The model is trained on **synthetic data**, so its scores do not describe "
+        "real-world accuracy."
+    )
+    importances = pd.DataFrame(
+        {"Input": [FEATURE_LABELS.get(k, k) for k in model.importances], "Influence": list(model.importances.values())}
+    )
+    chart = (
+        alt.Chart(importances, padding={"left": 24, "right": 8, "top": 4, "bottom": 4})
+        .mark_bar(color="#737373", cornerRadiusEnd=3, height=14)
+        .encode(
+            x=alt.X("Influence:Q", title=None, axis=alt.Axis(format="%", tickCount=4, grid=False, domain=False)),
+            y=alt.Y("Input:N", sort="-x", title=None, axis=alt.Axis(ticks=False, domain=False, labelLimit=160)),
+            tooltip=[alt.Tooltip("Input:N"), alt.Tooltip("Influence:Q", format=".0%")],
+        )
+        .properties(height=26 * len(importances))
+        .configure_view(stroke=None)
+    )
+    st.altair_chart(chart, width="stretch")
+    st.caption("How much each input influences the model's score (feature importance).")
 
+st.space("small")
 st.caption(
-    "Prototype for decision support only. It does not replace official FFWC/BWDB forecasts. "
-    "The bundled model is trained on synthetic data until real observations are plugged in."
+    "Prototype for decision support only. It is not an official flood warning and does not replace "
+    "FFWC/BWDB forecasts. Always follow local authorities. Emergency: 999."
 )
