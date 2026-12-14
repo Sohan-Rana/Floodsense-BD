@@ -48,8 +48,7 @@ BANGLA, ENGLISH = "বাংলা", "English"
 CSS = """
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap");
-.block-container { padding-top: 2.25rem; padding-bottom: 3rem; max-width: 1200px; }
-@media (max-width: 640px) { .block-container { padding-top: 4rem; } }
+.block-container { padding-top: 4.5rem; padding-bottom: 3rem; max-width: 1200px; }
 .fs-label {
   font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   color: inherit; opacity: 0.72; margin: 0.75rem 0 0.15rem;
@@ -400,3 +399,4 @@ st.caption(
     "Prototype for decision support only. It is not an official flood warning and does not replace "
     "FFWC/BWDB forecasts. Always follow local authorities. Emergency: 999."
 )
+
