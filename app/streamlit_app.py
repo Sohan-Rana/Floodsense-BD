@@ -19,8 +19,10 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from floodsense.config import DISTRICTS, HORIZON_HOURS, LOW_MAX, MEDIUM_MAX, SCENARIOS
+from floodsense import highflow, sentinel
+from floodsense.flood_api import fetch_discharge, fetch_discharge_at, summarize
 from floodsense.model import ensure_model
-from floodsense.open_meteo import DHAKA, fetch_weather
+from floodsense.open_meteo import DHAKA, fetch_daily_rain_at, fetch_weather
 from floodsense.predictor import predict, validate_inputs
 
 # Risk palette: mid shades that stay readable in both light and dark mode. Switching the theme does not
@@ -103,6 +105,33 @@ def get_weather(district_key: str):
     return fetch_weather(district_key), datetime.now(DHAKA)
 
 
+@st.cache_data(ttl=1800, show_spinner=False)
+def get_discharge(district_key: str):
+    """Live GloFAS river discharge for a district (cached like the weather)."""
+    return fetch_discharge(district_key), datetime.now(DHAKA)
+
+
+@st.cache_resource(show_spinner="Training the Sunamganj high-flow model on real data...")
+def get_highflow_model():
+    return highflow.train()
+
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def get_highflow_live():
+    """Score today's Sunamganj high-flow risk from live discharge and rain at the experiment's grid points."""
+    q = fetch_discharge_at(25.08, 91.38, past_days=10, forecast_days=1)
+    rain = fetch_daily_rain_at(25.06, 91.36, past_days=10, forecast_days=1)
+    today = datetime.now(DHAKA).date()
+    discharge = dict(zip(q.dates, q.values))
+    # Use only days where both series are known (the forecast day has no observed rain yet).
+    return highflow.predict_latest(get_highflow_model(), discharge, rain, today)
+
+
+@st.cache_data(show_spinner=False)
+def get_sentinel():
+    return sentinel.load_scenes()
+
+
 def compact(n: float) -> str:
     """1875000 -> '1.9M', 150000 -> '150k'."""
     if n >= 1_000_000:
@@ -183,7 +212,7 @@ with st.sidebar:
 # ---- Header ---------------------------------------------------------------------------
 with st.container(horizontal=True, vertical_alignment="center", gap="small"):
     st.title("FloodSense BD", anchor=False, width="content")
-    st.badge("Prototype · synthetic training data", color="gray")
+    st.badge("Prototype · district model uses synthetic data", color="gray")
 
 if mode == MANUAL:
     try:
@@ -366,6 +395,127 @@ with right:
             ":material/info: Districts marked *Est.* have no gauge reading. Their river level is a "
             "rough estimate from rainfall, so treat those results with extra caution."
         )
+
+# ---- Table download -------------------------------------------------------------------
+st.download_button(
+    "Download table (CSV)", table.to_csv(index=False).encode("utf-8"),
+    file_name="floodsense_districts.csv", mime="text/csv", icon=":material/download:", key="download_table",
+)
+
+# ---- Real-data views ------------------------------------------------------------------
+st.space("small")
+st.subheader("Real-data views", anchor=False)
+st.caption(
+    "These tabs use real, non-synthetic data (Open-Meteo / GloFAS modelled discharge and Sentinel-1 scenes). "
+    "They are separate from the district risk model above, which is trained on synthetic data."
+)
+tab_river, tab_high, tab_s1 = st.tabs(["River discharge", "Sunamganj high-flow model", "Sentinel-1 water"])
+
+with tab_river:
+    if mode != LIVE:
+        st.info("Switch the data source to **Live weather** to see current river discharge.", icon=":material/info:")
+    else:
+        discharge_rows, discharge_errors = [], []
+        for key, dist in DISTRICTS.items():
+            try:
+                series, _ = get_discharge(key)
+                sm = summarize(series)
+            except Exception as exc:
+                discharge_errors.append(f"{dist.name_en}: {exc}")
+                continue
+            discharge_rows.append({
+                "District": dist.name_en,
+                "Discharge today (m³/s)": round(sm.discharge),
+                "3-day change (m³/s)": None if sm.change_3d is None else round(sm.change_3d),
+                "Peak, next 3 days (m³/s)": None if sm.peak_next_3d is None else round(sm.peak_next_3d),
+            })
+        if discharge_errors:
+            st.warning(
+                "River discharge is unavailable for some districts:\n\n" + "\n".join(f"- {e}" for e in discharge_errors),
+                icon=":material/cloud_off:",
+            )
+        if discharge_rows:
+            st.dataframe(pd.DataFrame(discharge_rows), hide_index=True, width="stretch", placeholder="—")
+        st.caption(
+            "Source: Open-Meteo Flood API (GloFAS, ~5 km grid). These are modelled discharges, not gauge readings, "
+            "and no official discharge danger level exists, so they are not converted into the river level used "
+            "by the district model above."
+        )
+
+with tab_high:
+    hf = get_highflow_model()
+    m = hf.metrics
+    st.markdown(
+        f"A logistic regression trained on **real data for Sunamganj (2000-2017)** estimates whether discharge "
+        f"will exceed **{hf.threshold:,.0f} m³/s** (the 90th percentile of 2000-2017) within the next 2 days. "
+        f"This level is a statistical high-flow threshold, **not an official danger level**."
+    )
+    c1, c2, c3 = st.columns(3)
+    c1.metric("High-flow days caught (2018-2025)", f"{m['model'].tp} of {m['positive_days']}", border=True)
+    c2.metric("False alarms", m["model"].fp, border=True)
+    c3.metric("Rises warned before crossing", f"{m['model_crossings_warned']} of {m['crossings']}", border=True,
+              help="Days when discharge was not yet high and then crossed the threshold.")
+    st.caption(
+        f"Persistence baseline (tomorrow = today): {m['persistence'].tp} caught, {m['persistence'].fp} false alarms, "
+        f"{m['persistence_crossings_warned']} of {m['crossings']} rises warned. Only {m['crossings']} crossings were "
+        "in the test period, so these numbers are indicative, not a precise accuracy."
+    )
+    if mode != LIVE:
+        st.info("Switch to **Live weather** to score today's Sunamganj conditions.", icon=":material/info:")
+    else:
+        try:
+            pred = get_highflow_live()
+        except Exception as exc:
+            st.warning(f"Could not score live conditions: {exc}", icon=":material/cloud_off:")
+        else:
+            a, b = st.columns(2)
+            a.metric(f"High-flow probability ({pred.day:%d %b})", f"{pred.probability:.0%}", border=True)
+            b.metric("Discharge now", f"{pred.discharge:,.0f} m³/s", border=True,
+                     delta="above threshold" if pred.above_now else "below threshold", delta_color="off")
+            if pred.warn:
+                st.warning("The model signals a likely high-flow event in the next 2 days.", icon=":material/warning:")
+            else:
+                st.success("No high-flow signal for the next 2 days.", icon=":material/check_circle:")
+    st.caption(
+        "Sunamganj only (the one district with local history here). Modelled inputs, not gauge data. "
+        "Not an official warning and not a verified flood."
+    )
+
+with tab_s1:
+    scenes = get_sentinel()
+    full = scenes[scenes["full_coverage"]]
+    shown = st.toggle("Hide possible outliers", value=True, key="s1_hide_outliers")
+    data = scenes[scenes["full_coverage"] & ~scenes["possible_outlier"]] if shown else full
+    st.markdown(
+        f"**{len(scenes)} Sentinel-1 scenes (2015-2018)** over Sunamganj; {len(full)} have full coverage and are "
+        "comparable over time. The water area includes permanent water, so it is **not a flood map**."
+    )
+    chart = (
+        alt.Chart(data[["date", "water_km2", "orbit"]])
+        .mark_line(point=True, color="#2563EB")
+        .encode(
+            x=alt.X("date:T", title=None),
+            y=alt.Y("water_km2:Q", title="Water area (km²)"),
+            tooltip=[alt.Tooltip("date:T"), alt.Tooltip("water_km2:Q", format=".0f"), alt.Tooltip("orbit:N")],
+        )
+    )
+    st.altair_chart(chart, width="stretch")
+    flagged = int((scenes["full_coverage"] & scenes["possible_outlier"]).sum())
+    st.caption(
+        f"Full-coverage scenes only (orbit 41). {flagged} full-coverage scene(s) are flagged as possible outliers "
+        "(sudden drops to under 40% of the local median, likely radar artefacts). They are hidden by default, "
+        "never deleted."
+    )
+    try:
+        history = highflow.load_history()
+        q = history["river_discharge_m3s"]
+        series = sentinel.full_coverage_series(scenes)
+        corr = sentinel.correlate_with_discharge(series, q)
+        if corr["n"] >= 5:
+            st.metric("Rank correlation with river discharge", f"{corr['spearman']:+.2f}",
+                      help=f"Spearman, {corr['n']} scenes paired with same-day discharge.", border=True)
+    except Exception:  # the correlation is a nice-to-have; never break the tab
+        pass
 
 # ---- About the model ------------------------------------------------------------------
 st.space("small")

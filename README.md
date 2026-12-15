@@ -91,6 +91,10 @@ The persistence rule warns only when flow is already above the threshold, so it 
 | Flood risk score (demo) | Random-forest classifier trained on synthetic data outputs a 48 h score per district |
 | Live risk map | Interactive OpenStreetMap map with one circle per pilot district, sized and coloured by flood probability and Low / Medium / High risk. Updates with the selected data source (Manual scenario or Live weather) |
 | Live weather mode | Pulls past and forecast hourly rainfall from the free Open-Meteo API (no API key) and scores all pilot districts from it |
+| Live river discharge | Current, 3-day change and next-3-day peak of GloFAS modelled river discharge for all six districts (Open-Meteo Flood API, live mode). Shown separately: it is not converted into the district model's river level, because no official discharge danger level exists |
+| Sunamganj high-flow model (real data) | Logistic regression trained on real 2000-2017 Sunamganj data; the app shows its 2018-2025 test results and scores today's conditions from live discharge and rain. Statistical P90 threshold, not an official danger level |
+| Sentinel-1 water view (real data) | Chart of Sentinel-1 water area for Sunamganj 2015-2018 (full-coverage scenes, possible outliers hidden by default) and its rank correlation with river discharge. Includes permanent water, so it is not a flood map |
+| CSV download | Download the district risk table as CSV |
 | Alert messages (demo) | Sample messages in **Bangla and English** with practical actions |
 | Impact assessment | Indicative exposed population and cropland per district |
 | Risk dashboard | Streamlit app with map, table, feature importance and alerts |
