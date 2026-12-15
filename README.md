@@ -3,13 +3,15 @@
 **A prototype for flood risk forecasting and community early warning in Bangladesh.**
 *From Prediction to Protection.*
 
-### 🚀 [Live Demo](https://floodsense-bd-dqzkbgynfmmauz9smkfwjk.streamlit.app/)
+### 🚀 [Live Demo](https://floodsensebd.vercel.app/)
+
+A Bangla and English farmer dashboard with 48-hour river flood forecasts and alerts. Its page cites FFWC / BWDB, GloFAS and Open-Meteo as sources and says it supplements official FFWC / BWDB forecasts. The Streamlit prototype built from this repository is also online: [Streamlit demo](https://floodsense-bd-dqzkbgynfmmauz9smkfwjk.streamlit.app/).
 
 [![CI](https://github.com/Sohan-Rana/Floodsense-BD/actions/workflows/ci.yml/badge.svg)](https://github.com/Sohan-Rana/Floodsense-BD/actions)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-> ⚠️ **Prototype only.** The app runs on live weather data and shows a live risk map, but the risk model that scores it is trained on **synthetic data**, so do not act on its results (see [Data](#data)). This is not an official flood warning.
+> ⚠️ **Prototype only.** The Streamlit app in this repository runs on live weather data and shows a live risk map, but its risk model is trained on **synthetic data**, so do not act on its results (see [Data](#data)). The web demo's code is not in this repository. Neither is an official flood warning.
 
 **Contents:** [Overview](#overview) · [Data](#data) · [Results](#results) · [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Project structure](#project-structure) · [Model and evaluation](#model-and-evaluation) · [Limitations](#limitations) · [Responsible AI](#responsible-ai) · [Roadmap](#roadmap)
 
@@ -34,6 +36,7 @@ FloodSense BD takes rainfall, river level, soil wetness and terrain inputs and u
 | Where | Real data | Period |
 |---|---|---|
 | App **Live weather** mode | Open-Meteo hourly rainfall for each pilot district: past 7 days and next 3 days from a weather model, refreshed every 30 minutes. Soil moisture is estimated from this rain | Live |
+| [Web demo](https://floodsensebd.vercel.app/) | Per its own page, a model trained on Open-Meteo ERA5 and GloFAS data for 2000-2025 (132,930 daily records). Its training code and results are not in this repository | 2000-2025 |
 | App **live risk map** | Risk circles for each pilot district on OpenStreetMap, recomputed from the live rainfall above | Live |
 | [High river-flow experiment](experiments/README.md) | Open-Meteo daily rain and modelled river discharge for Sunamganj | 2000-2025 |
 | [`data/`](data/README.md) | Open-Meteo rain and river discharge (2000-2025 and a 2015-2018 extract), Sentinel-1 water-area scenes (2015-2018), division reference points | 2000-2025 |
