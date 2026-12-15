@@ -111,3 +111,54 @@ def test_theme_keeps_accent_separate_from_risk_colours():
 
     risk = {colour("redColor"), colour("orangeColor"), colour("greenColor")}
     assert colour("primaryColor") not in risk
+
+
+def _mock_live(monkeypatch):
+    from datetime import date, timedelta
+
+    from floodsense.flood_api import DischargeSeries
+
+    weather = WeatherInputs(rain_24h=5, rain_72h=12, rain_7d=30, forecast_rain_48h=10, soil_moisture=0.4)
+    monkeypatch.setattr("floodsense.open_meteo.fetch_weather", lambda key, **kw: weather)
+    today = date.today()
+    days = tuple(today + timedelta(days=i) for i in range(-10, 4))
+    series = DischargeSeries(days, tuple(500.0 + 10 * i for i in range(len(days))))
+    monkeypatch.setattr("floodsense.flood_api.fetch_discharge", lambda key, **kw: series)
+    monkeypatch.setattr("floodsense.flood_api.fetch_discharge_at", lambda lat, lon, **kw: series)
+    rain = {today + timedelta(days=i): 2.0 for i in range(-10, 1)}
+    monkeypatch.setattr("floodsense.open_meteo.fetch_daily_rain_at", lambda lat, lon, **kw: rain)
+
+
+def test_live_mode_shows_river_discharge_and_highflow(app, monkeypatch):
+    _mock_live(monkeypatch)
+    at = app.run()
+    at.segmented_control(key="mode").set_value("Live weather").run()
+    assert not at.exception
+    assert not at.warning
+    assert set(at.dataframe[0].value["River"]) == {"Est."}  # main table stays first
+    discharge = at.dataframe[1].value
+    assert len(discharge) == 6 and "Discharge today (m³/s)" in discharge.columns
+
+
+def test_discharge_failure_is_shown_not_raised(app, monkeypatch):
+    _mock_live(monkeypatch)
+
+    def fail(key, **kw):
+        raise ConnectionError("offline")
+
+    monkeypatch.setattr("floodsense.flood_api.fetch_discharge", fail)
+    at = app.run()
+    at.segmented_control(key="mode").set_value("Live weather").run()
+    assert not at.exception
+    assert any("discharge is unavailable" in w.value for w in at.warning)
+
+
+def test_manual_mode_does_not_call_live_apis_and_shows_sentinel(app, monkeypatch):
+    def boom(*a, **kw):
+        raise AssertionError("network must not be used in manual mode")
+
+    monkeypatch.setattr("floodsense.flood_api.fetch_discharge", boom)
+    monkeypatch.setattr("floodsense.flood_api.fetch_discharge_at", boom)
+    at = app.run()
+    assert not at.exception
+    assert at.toggle(key="s1_hide_outliers").value is True

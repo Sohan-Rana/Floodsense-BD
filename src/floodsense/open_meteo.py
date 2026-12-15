@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 import requests
@@ -42,6 +42,30 @@ def summarize_hourly(precip: list[float | None], now_index: int) -> WeatherInput
         forecast_rain_48h=float(future.sum()),
         soil_moisture=estimate_soil_moisture(daily.tolist()),
     )
+
+
+def fetch_daily_rain_at(
+    lat: float, lon: float, past_days: int = 10, forecast_days: int = 1, timeout: float = 10.0
+) -> dict[date, float]:
+    """Daily precipitation sums (mm, Dhaka calendar days) for the recent past and the coming days."""
+    resp = requests.get(
+        API_URL,
+        params={
+            "latitude": lat,
+            "longitude": lon,
+            "daily": "precipitation_sum",
+            "past_days": past_days,
+            "forecast_days": forecast_days,
+            "timezone": "Asia/Dhaka",
+        },
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    daily = resp.json()["daily"]
+    return {
+        date.fromisoformat(t): 0.0 if v is None else float(v)
+        for t, v in zip(daily["time"], daily["precipitation_sum"])
+    }
 
 
 def fetch_weather(district_key: str, timeout: float = 10.0, now: datetime | None = None) -> WeatherInputs:
