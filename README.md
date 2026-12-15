@@ -31,6 +31,7 @@ FloodSense BD is a prototype that takes rainfall, river level, soil wetness and 
 | App model | Synthetic | Generated data, not observations |
 | App live mode | Open-Meteo rainfall (observed-period and forecast values from a weather model); soil moisture and, without a gauge entry, river level are estimated from rain | Live inputs, but the model is still trained on synthetic data |
 | [High river-flow experiment](experiments/README.md) | Open-Meteo daily rain and modelled river discharge, 2000-2025 | Location- and date-specific modelled data, not gauge measurements or flood records |
+| [Sunamganj data files](data/README.md) | Open-Meteo daily rain and modelled river discharge (2000-2025 and a 2015-2018 extract), Sentinel-1 water-area scenes (2015-2018), division reference points | Raw inputs for future validation. Not used by the app or the experiment yet. Rain and discharge are modelled, not gauge measurements, and the Sentinel-1 water areas are not verified flood labels |
 
 ## Who it is for
 

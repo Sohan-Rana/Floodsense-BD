@@ -1,6 +1,6 @@
 # Data
 
-Real input files for Sunamganj (and the division reference points). The bundled app model still trains on synthetic data; these files are not used by the app yet.
+Input data files for Sunamganj, plus the division reference points. The bundled app model still trains on synthetic data, and the high river-flow experiment uses its own merged file in `experiments/`. These files are not used by the app or the experiment yet.
 
 ## `sunamganj/`
 
@@ -13,8 +13,9 @@ Real input files for Sunamganj (and the division reference points). The bundled 
 | `sunamganj_s1_water_2015-2018.csv` | Sentinel-1 water/land area per scene (`orbit`, `pass`, `coverage_percent`, `land_km2`, `water_km2`) | 2015-2018 | 322 |
 
 Notes:
-- Open-Meteo files keep their original 3-line metadata header (location, elevation, timezone), then a blank line, then the data. Rain is in Asia/Dhaka time (GMT+6); river discharge is in GMT.
-- Discharge is modelled, not gauge-measured.
+- Open-Meteo files keep their original header: a line of column names and a line of location values (latitude, longitude, elevation, timezone), a blank line, then the daily data with its own column header. Rain is in Asia/Dhaka time (GMT+6); river discharge is in GMT.
+- Rain and discharge are modelled by Open-Meteo, not gauge-measured. The rain and discharge files are at slightly different grid points (25.06N 91.36E and 25.08N 91.38E).
+- The Sentinel-1 water areas are not verified flood labels.
 - The Sentinel-1 file is kept in the order supplied (not sorted by date). Scenes come from several orbits (41, 77, 114, 150) with different coverage of the area, so compare `water_km2` together with `coverage_percent`.
 
 ## `bd_division_points.csv`
