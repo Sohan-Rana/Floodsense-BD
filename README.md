@@ -235,4 +235,4 @@ MIT. See [LICENSE](LICENSE).
 
 ## Author
 
-**Sohan Rana** (SR), Software Engineering, Daffodil International University
+**Sohan Rana** (SR), Software Engineering.
