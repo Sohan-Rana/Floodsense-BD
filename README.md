@@ -39,7 +39,7 @@ FloodSense BD takes rainfall, river level, soil wetness and terrain inputs and u
 | [Web demo](https://floodsensebd.vercel.app/) | Per its own page, a model trained on Open-Meteo ERA5 and GloFAS data for 2000-2025 (132,930 daily records). Its training code and results are not in this repository | 2000-2025 |
 | App **live risk map** | Risk circles for each pilot district on OpenStreetMap, recomputed from the live rainfall above | Live |
 | [High river-flow experiment](experiments/README.md) | Open-Meteo daily rain and modelled river discharge for Sunamganj | 2000-2025 |
-| [`data/`](data/README.md) | Open-Meteo rain and river discharge (2000-2025 and a 2015-2018 extract), Sentinel-1 water-area scenes (2015-2018), division reference points | 2000-2025 |
+| [`data/`](data/README.md) | Open-Meteo rain and river discharge (2000-2025 and a 2015-2018 extract), Sentinel-1 water-area scenes (2015-2018), annual division rainfall (2015-2025), monthly NDVI with gaps (2000-2023), flood event records, division boundaries and reference points | 2000-2025 |
 
 What "real" means here:
 - Rain and discharge come from Open-Meteo's reanalysis and river models, not from gauge stations.
@@ -95,6 +95,9 @@ The persistence rule warns only when flow is already above the threshold, so it 
 | Impact assessment | Indicative exposed population and cropland per district |
 | Risk dashboard | Streamlit app with map, table, feature importance and alerts |
 | CLI | `train`, `predict`, `demo` and `districts` commands |
+| Daily forecast | A [GitHub Actions workflow](.github/workflows/daily_forecast.yml), scheduled for 06:00 Bangladesh time, scores all pilot districts from live weather and saves `data/latest_forecast.json`. Scores come from the synthetic-data model |
+| Telegram alerts (optional) | The daily forecast sends a Bangla message for each High-risk district, marked as experimental, when the `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` secrets are set |
+| REST API | FastAPI endpoints `/health`, `/districts` and `/predict` |
 
 ## Architecture
 
@@ -135,6 +138,13 @@ pip install pandas numpy scikit-learn
 python experiments/high_flow_model.py
 ```
 
+### Run the API
+
+```bash
+pip install -e ".[api]"
+uvicorn floodsense.api:app          # interactive docs at http://127.0.0.1:8000/docs
+```
+
 ### Predict for one district
 
 ```bash
@@ -159,7 +169,9 @@ print(p.alert_bn)
 
 ```
 Floodsense-BD/
-├── app/streamlit_app.py     # dashboard (map, table, alerts)
+├── app/
+│   ├── streamlit_app.py     # dashboard (map, table, alerts)
+│   └── risk_map.py          # PyDeck map helper (not used by the app yet)
 ├── src/floodsense/
 │   ├── config.py            # pilot districts, thresholds
 │   ├── features.py          # feature definitions
@@ -169,15 +181,19 @@ Floodsense-BD/
 │   ├── risk.py              # risk levels, impact estimate
 │   ├── alerts.py            # Bangla / English alerts
 │   ├── predictor.py         # inference API
-│   └── cli.py               # command line interface
-├── data/                    # real Sunamganj data (see data/README.md)
+│   ├── cli.py               # command line interface
+│   ├── api.py               # FastAPI endpoints
+│   └── notifier.py          # Telegram delivery
+├── data/                    # real data (see data/README.md)
 │   ├── sunamganj/           # Open-Meteo rain, river discharge, Sentinel-1 water
-│   └── bd_division_points.csv
+│   └── ...                  # division rainfall, NDVI, boundaries, flood events
 ├── experiments/             # high river-flow experiment on real data
-├── scripts/train.py
+├── scripts/
+│   ├── train.py
+│   └── daily_forecast.py    # daily scoring and alerts
 ├── tests/                   # pytest suite
 ├── docs/ARCHITECTURE.md
-└── .github/workflows/ci.yml
+└── .github/workflows/       # CI and daily forecast
 ```
 
 ## Pilot districts
@@ -221,7 +237,8 @@ To get real results, supply a DataFrame with the same columns (see `features.py`
 - [ ] Train the app model on real historical data with Sentinel-1 flood-extent labels
 - [ ] Upazila-level resolution and GeoPandas-based risk polygons
 - [ ] 24 h and 72 h horizons
-- [ ] SMS / Telegram alert delivery
+- [x] Telegram alert delivery (optional, needs a bot token and chat ID)
+- [ ] SMS alert delivery
 - [ ] Probability calibration and uncertainty bands
 - [ ] Validation with local disaster-management partners
 
