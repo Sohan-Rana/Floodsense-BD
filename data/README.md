@@ -22,6 +22,25 @@ Notes:
 
 Latitude/longitude of the 8 division reference points (Dhaka, Chattogram, Rajshahi, Khulna, Barishal, Sylhet, Rangpur, Mymensingh).
 
+## How the data was collected
+
+For FloodSense BD we collected geospatial and environmental data from international sources:
+
+- NASA GPM IMERG for rainfall
+- ESA Sentinel-1 for radar observations
+- NASA SMAP for soil moisture
+- USGS SRTM for elevation
+- JRC Global Surface Water for historical surface water
+- ESA WorldCover for land cover
+- Global Flood Database for historical flood events
+
+Instead of downloading satellite images one by one, we used Google Earth Engine and its public Data Catalog. We filtered the datasets to Bangladesh's boundary, with 2015-2025 as the study period, then ran separate export tasks that saved data and metadata as GeoTIFF and CSV files to Google Drive for further analysis.
+
+What this repository holds:
+- The GeoTIFF exports are not included.
+- The Sentinel-1 and SMAP rows in the annual summary have no values, so these two are not usable from this file yet.
+- Not every source covers 2015-2025: SRTM is a static map from around 2000, JRC covers 1984-2021, WorldCover is for 2021 and the Global Flood Database ends in 2018.
+
 ## Division-level files
 
 The annual summary, boundaries, NDVI, dataset manifest and flood event files were obtained from Google Earth Engine. `dataset_manifest.csv` lists the product IDs for the annual datasets and other layers.

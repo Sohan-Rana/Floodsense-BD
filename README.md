@@ -48,6 +48,7 @@ What "real" means here:
 - In the annual division summary only rainfall has values; the Sentinel-1 and SMAP rows are empty.
 - NDVI is missing many months, especially June-August, and its Earth Engine source product is not recorded.
 - The files in `data/` are not yet used by the app or the experiment.
+- [How the data was collected](data/README.md#how-the-data-was-collected) describes the Google Earth Engine exports.
 
 ### Synthetic data
 
