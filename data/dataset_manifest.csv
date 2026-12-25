@@ -1,0 +1,8 @@
+system:index,coverage,dataset,limitation,product,source,.geo
+0,2000-2018; extracted overlap 2015-2018,Global Flood Database,Not complete for 2019-2025,Historical flood extent and event count,GLOBAL_FLOOD_DB/MODIS_EVENTS/V1,"{""type"":""MultiPoint"",""coordinates"":[]}"
+1,2015-2025,NASA GPM IMERG V07,2025 coverage and status must be checked,Annual rainfall accumulation,NASA/GPM_L3/IMERG_V07,"{""type"":""MultiPoint"",""coordinates"":[]}"
+2,2015-2025,Sentinel-1 SAR,Annual median is not event-specific imagery,Annual median VV and VH,COPERNICUS/S1_GRD,"{""type"":""MultiPoint"",""coordinates"":[]}"
+3,2015-2025,NASA SMAP L4,2015 starts in March; check 2025 completeness,Annual mean soil moisture,NASA/SMAP/SPL4SMGP/008,"{""type"":""MultiPoint"",""coordinates"":[]}"
+4,Static circa 2000,SRTM,,Elevation and slope,USGS/SRTMGL1_003,"{""type"":""MultiPoint"",""coordinates"":[]}"
+5,1984-2021,JRC Global Surface Water,,Water occurrence and seasonality,JRC/GSW1_4/GlobalSurfaceWater,"{""type"":""MultiPoint"",""coordinates"":[]}"
+6,2021,ESA WorldCover,,Land cover classification,ESA/WorldCover/v200,"{""type"":""MultiPoint"",""coordinates"":[]}"
