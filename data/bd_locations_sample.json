@@ -1,0 +1,211 @@
+{
+  "Dhaka": {
+    "name_bn": "ঢাকা",
+    "districts": {
+      "Dhaka": {
+        "name_bn": "ঢাকা",
+        "upazilas": [
+          {
+            "name_en": "Dhamrai",
+            "name_bn": "ধামরাই",
+            "lat": 23.91,
+            "lon": 90.22
+          },
+          {
+            "name_en": "Savar",
+            "name_bn": "সাভার",
+            "lat": 23.85,
+            "lon": 90.26
+          }
+        ]
+      },
+      "Tangail": {
+        "name_bn": "টাঙ্গাইল",
+        "upazilas": [
+          {
+            "name_en": "Tangail Sadar",
+            "name_bn": "টাঙ্গাইল সদর",
+            "lat": 24.25,
+            "lon": 89.92
+          }
+        ]
+      }
+    }
+  },
+  "Sylhet": {
+    "name_bn": "সিলেট",
+    "districts": {
+      "Sunamganj": {
+        "name_bn": "সুনামগঞ্জ",
+        "upazilas": [
+          {
+            "name_en": "Sunamganj Sadar",
+            "name_bn": "সুনামগঞ্জ সদর",
+            "lat": 25.07,
+            "lon": 91.4
+          },
+          {
+            "name_en": "Tahirpur",
+            "name_bn": "তাহিরপুর",
+            "lat": 25.09,
+            "lon": 91.18
+          },
+          {
+            "name_en": "Chhatak",
+            "name_bn": "ছাতক",
+            "lat": 25.04,
+            "lon": 91.67
+          }
+        ]
+      },
+      "Sylhet": {
+        "name_bn": "সিলেট",
+        "upazilas": [
+          {
+            "name_en": "Sylhet Sadar",
+            "name_bn": "সিলেট সদর",
+            "lat": 24.9,
+            "lon": 91.87
+          },
+          {
+            "name_en": "Companiganj",
+            "name_bn": "কোম্পানীগঞ্জ",
+            "lat": 25.08,
+            "lon": 91.75
+          }
+        ]
+      }
+    }
+  },
+  "Rangpur": {
+    "name_bn": "রংপুর",
+    "districts": {
+      "Kurigram": {
+        "name_bn": "কুড়িগ্রাম",
+        "upazilas": [
+          {
+            "name_en": "Kurigram Sadar",
+            "name_bn": "কুড়িগ্রাম সদর",
+            "lat": 25.81,
+            "lon": 89.64
+          },
+          {
+            "name_en": "Chilmari",
+            "name_bn": "চিলমারী",
+            "lat": 25.56,
+            "lon": 89.67
+          }
+        ]
+      },
+      "Gaibandha": {
+        "name_bn": "গাইবান্ধা",
+        "upazilas": [
+          {
+            "name_en": "Gaibandha Sadar",
+            "name_bn": "গাইবান্ধা সদর",
+            "lat": 25.33,
+            "lon": 89.53
+          }
+        ]
+      }
+    }
+  },
+  "Rajshahi": {
+    "name_bn": "রাজশাহী",
+    "districts": {
+      "Sirajganj": {
+        "name_bn": "সিরাজগঞ্জ",
+        "upazilas": [
+          {
+            "name_en": "Sirajganj Sadar",
+            "name_bn": "সিরাজগঞ্জ সদর",
+            "lat": 24.45,
+            "lon": 89.7
+          },
+          {
+            "name_en": "Kazipur",
+            "name_bn": "কাজীপুর",
+            "lat": 24.64,
+            "lon": 89.65
+          }
+        ]
+      }
+    }
+  },
+  "Mymensingh": {
+    "name_bn": "ময়মনসিংহ",
+    "districts": {
+      "Netrokona": {
+        "name_bn": "নেত্রকোণা",
+        "upazilas": [
+          {
+            "name_en": "Netrokona Sadar",
+            "name_bn": "নেত্রকোণা সদর",
+            "lat": 24.88,
+            "lon": 90.73
+          },
+          {
+            "name_en": "Khaliajuri",
+            "name_bn": "খালিয়াজুরী",
+            "lat": 24.7,
+            "lon": 91.12
+          }
+        ]
+      }
+    }
+  },
+  "Chattogram": {
+    "name_bn": "চট্টগ্রাম",
+    "districts": {
+      "Feni": {
+        "name_bn": "ফেনী",
+        "upazilas": [
+          {
+            "name_en": "Feni Sadar",
+            "name_bn": "ফেনী সদর",
+            "lat": 23.02,
+            "lon": 91.4
+          },
+          {
+            "name_en": "Parshuram",
+            "name_bn": "পরশুরাম",
+            "lat": 23.22,
+            "lon": 91.44
+          }
+        ]
+      }
+    }
+  },
+  "Khulna": {
+    "name_bn": "খুলনা",
+    "districts": {
+      "Satkhira": {
+        "name_bn": "সাতক্ষীরা",
+        "upazilas": [
+          {
+            "name_en": "Satkhira Sadar",
+            "name_bn": "সাতক্ষীরা সদর",
+            "lat": 22.72,
+            "lon": 89.07
+          }
+        ]
+      }
+    }
+  },
+  "Barishal": {
+    "name_bn": "বরিশাল",
+    "districts": {
+      "Barishal": {
+        "name_bn": "বরিশাল",
+        "upazilas": [
+          {
+            "name_en": "Barishal Sadar",
+            "name_bn": "বরিশাল সদর",
+            "lat": 22.7,
+            "lon": 90.37
+          }
+        ]
+      }
+    }
+  }
+}
