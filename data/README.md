@@ -24,6 +24,8 @@ Latitude/longitude of the 8 division reference points (Dhaka, Chattogram, Rajsha
 
 ## Division-level files
 
+The annual summary, boundaries, NDVI, dataset manifest and flood event files were obtained from Google Earth Engine. `dataset_manifest.csv` lists the product IDs for the annual datasets and other layers.
+
 | File | Content | Period | Rows |
 |---|---|---|---|
 | `annual_division_summary_2015_2025.csv` | One row per division, dataset and year. Only `GPM_Rainfall` has values in `mean`; the `Sentinel1` and `SMAP` rows are empty | 2015-2025 | 231 |
@@ -35,7 +37,7 @@ Latitude/longitude of the 8 division reference points (Dhaka, Chattogram, Rajsha
 Notes:
 - The annual summary and the boundaries use older spellings (`Barisal`, `Chittagong`); the NDVI file and `bd_division_points.csv` use `Barishal` and `Chattogram`.
 - The boundaries come from the `.geo` column of the annual summary export. Their fields match FAO GAUL, which limits use to non-commercial purposes, so the repository's MIT license should not be assumed to cover them. Check the source terms before reuse.
-- The NDVI source product and processing steps are not recorded.
+- The NDVI source product ID and processing steps are not recorded.
 - The annual summary and NDVI files have not been checked against their original sources.
 
 ## Attribution
