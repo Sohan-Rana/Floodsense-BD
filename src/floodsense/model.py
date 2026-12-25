@@ -12,6 +12,7 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     average_precision_score,
+    brier_score_loss,
     confusion_matrix,
     f1_score,
     precision_score,
@@ -52,11 +53,17 @@ def evaluate(y_true: np.ndarray, proba: np.ndarray, threshold: float = ALERT_THR
         "f1": float(f1_score(y_true, pred, zero_division=0)),
         "roc_auc": float(roc_auc_score(y_true, proba)),
         "pr_auc": float(average_precision_score(y_true, proba)),
+        "brier_score": float(brier_score_loss(y_true, proba)),
         "confusion_matrix": cm.tolist(),
     }
 
 
-def train_model(df: pd.DataFrame, test_fraction: float = 0.25, seed: int = 42) -> TrainedModel:
+def train_model(
+    df: pd.DataFrame,
+    test_fraction: float = 0.25,
+    seed: int = 42,
+    data_source: str = "user-provided",
+) -> TrainedModel:
     """Train a random-forest flood classifier with a time-aware train/test split."""
     validate_frame(df, with_target=True)
     if "date" not in df.columns:
@@ -78,7 +85,7 @@ def train_model(df: pd.DataFrame, test_fraction: float = 0.25, seed: int = 42) -
         n_train=int(len(train_df)),
         n_test=int(len(test_df)),
         positive_rate_test=float(test_df[TARGET].mean()),
-        data_source="synthetic or user-provided (see README)",
+        data_source=data_source,
     )
     importances = {
         name: float(score)
@@ -113,6 +120,6 @@ def ensure_model(directory: str | Path = DEFAULT_MODEL_DIR, years: int = 4, seed
     try:
         return load_model(directory)
     except (FileNotFoundError, ValueError):
-        tm = train_model(generate_synthetic(years=years, seed=seed), seed=seed)
+        tm = train_model(generate_synthetic(years=years, seed=seed), seed=seed, data_source="synthetic")
         save_model(tm, directory)
         return tm

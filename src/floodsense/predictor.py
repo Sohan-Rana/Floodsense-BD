@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from .alerts import build_alert_bn, build_alert_en
+from .alerts import build_alert_bn, build_alert_en, build_reasons
 from .config import DISTRICTS, HORIZON_HOURS
 from .features import FEATURES, estimate_river_ratio
 from .model import TrainedModel
@@ -49,6 +49,8 @@ class Prediction:
     exposed_cropland_ha: int
     alert_bn: str
     alert_en: str
+    reasons_bn: tuple[str, ...] = ()
+    reasons_en: tuple[str, ...] = ()
 
 
 def predict(
@@ -69,6 +71,7 @@ def predict(
     )
     d = DISTRICTS[district_key]
     # Only a supplied reading can force High; the rainfall-based estimate is too crude for that.
+    supplied_river_ratio = river_level_ratio
     at_danger_level = river_level_ratio is not None and river_level_ratio >= 1.0
     if river_level_ratio is None:
         river_level_ratio = estimate_river_ratio(rain_7d)
@@ -91,6 +94,14 @@ def predict(
     prob = float(model.estimator.predict_proba(row)[0, 1])
     level = "High" if at_danger_level else risk_level(prob)
     impact = Impact(0, 0) if level == "Low" else impact_assessment(district_key, prob)
+    reasons_bn, reasons_en = build_reasons(
+        rain_24h=rain_24h,
+        rain_72h=rain_72h,
+        forecast_rain_48h=forecast_rain_48h,
+        river_level_ratio=supplied_river_ratio,
+        river_trend_24h=river_trend_24h,
+        soil_moisture=soil_moisture,
+    )
     return Prediction(
         district=district_key,
         probability=prob,
@@ -99,4 +110,6 @@ def predict(
         exposed_cropland_ha=impact.exposed_cropland_ha,
         alert_bn=build_alert_bn(district_key, level, HORIZON_HOURS),
         alert_en=build_alert_en(district_key, level, HORIZON_HOURS),
+        reasons_bn=reasons_bn,
+        reasons_en=reasons_en,
     )

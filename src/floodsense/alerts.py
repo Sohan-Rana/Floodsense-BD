@@ -58,3 +58,41 @@ def build_alert_en(district_key: str, level: str, horizon_hours: int = 48) -> st
     else:
         raise ValueError(f"Unknown risk level: {level}")
     return f"{body}\n{DISCLAIMER_EN}"
+
+
+def build_reasons(
+    rain_24h: float,
+    rain_72h: float,
+    forecast_rain_48h: float,
+    river_level_ratio: float | None = None,
+    river_trend_24h: float = 0.0,
+    soil_moisture: float = 0.5,
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return concise (reasons_bn, reasons_en) explaining key flood risk drivers."""
+    bn: list[str] = []
+    en: list[str] = []
+
+    if river_level_ratio is not None and river_level_ratio >= 1.0:
+        bn.append("নদীর পানি বিপৎসীমা অতিক্রম করেছে বা স্পর্শ করেছে")
+        en.append("River water level is at or above the danger level")
+    elif river_level_ratio is not None and river_level_ratio >= 0.85:
+        bn.append("নদীর পানি বিপৎসীমার কাছাকাছি")
+        en.append("River water level is close to the danger level")
+
+    if river_trend_24h >= 0.05:
+        bn.append("গত ২৪ ঘণ্টায় নদীর পানি দ্রুত বাড়ছে")
+        en.append("River level has been rising rapidly over the last 24 hours")
+
+    if rain_24h >= 50 or rain_72h >= 120:
+        bn.append("সাম্প্রতিক ভারী বৃষ্টিপাত")
+        en.append("Heavy recent rainfall")
+
+    if forecast_rain_48h >= 60:
+        bn.append("আগামী ৪৮ ঘণ্টায় ভারী বৃষ্টির পূর্বাভাস")
+        en.append("Heavy rainfall forecast in the next 48 hours")
+
+    if soil_moisture >= 0.8:
+        bn.append("মাটি অতিরিক্ত ভেজা (পানি শোষণের ক্ষমতা কম)")
+        en.append("Soil is heavily saturated (low absorption capacity)")
+
+    return tuple(bn), tuple(en)
