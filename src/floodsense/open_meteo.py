@@ -44,22 +44,37 @@ def summarize_hourly(precip: list[float | None], now_index: int) -> WeatherInput
     )
 
 
-def fetch_weather(district_key: str, timeout: float = 10.0, now: datetime | None = None) -> WeatherInputs:
-    """Fetch 7 past days + 3 forecast days of hourly rain for a pilot district."""
+def fetch_weather(
+    district_key: str,
+    timeout: float = 10.0,
+    now: datetime | None = None,
+    retries: int = 2,
+) -> WeatherInputs:
+    """Fetch 7 past days + 3 forecast days of hourly rain for a pilot district with retry."""
+    import time
+
     d = DISTRICTS[district_key]
-    resp = requests.get(
-        API_URL,
-        params={
-            "latitude": d.lat,
-            "longitude": d.lon,
-            "hourly": "precipitation",
-            "past_days": 7,
-            "forecast_days": 3,
-            "timezone": "Asia/Dhaka",
-        },
-        timeout=timeout,
-    )
-    resp.raise_for_status()
+    params = {
+        "latitude": d.lat,
+        "longitude": d.lon,
+        "hourly": "precipitation",
+        "past_days": 7,
+        "forecast_days": 3,
+        "timezone": "Asia/Dhaka",
+    }
+    last_exc: Exception | None = None
+    for attempt in range(retries + 1):
+        try:
+            resp = requests.get(API_URL, params=params, timeout=timeout)
+            resp.raise_for_status()
+            break
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            last_exc = exc
+            if attempt == retries:
+                raise
+            time.sleep(0.5 * (2**attempt))
+    else:
+        raise last_exc  # pragma: no cover
     payload = resp.json()
     times = payload["hourly"]["time"]
     precip = payload["hourly"]["precipitation"]
