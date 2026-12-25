@@ -1,6 +1,6 @@
 # Data
 
-Real (non-synthetic) data for Sunamganj: Open-Meteo rain and river discharge, Sentinel-1 satellite water-area scenes, plus the division reference points. The bundled app model still trains on synthetic data, and the high river-flow experiment uses its own merged file in `experiments/`. These files are not used by the app or the experiment yet.
+Real (non-synthetic) data: Open-Meteo rain and river discharge and Sentinel-1 satellite water-area scenes for Sunamganj, plus division-level files. The bundled app model still trains on synthetic data, and the high river-flow experiment uses its own merged file in `experiments/`. These files are not used by the app or the experiment yet.
 
 ## `sunamganj/`
 
@@ -21,6 +21,21 @@ Notes:
 ## `bd_division_points.csv`
 
 Latitude/longitude of the 8 division reference points (Dhaka, Chattogram, Rajshahi, Khulna, Barishal, Sylhet, Rangpur, Mymensingh).
+
+## Division-level files
+
+| File | Content | Period | Rows |
+|---|---|---|---|
+| `annual_division_summary_2015_2025.csv` | One row per division, dataset and year. Only `GPM_Rainfall` has values in `mean`; the `Sentinel1` and `SMAP` rows are empty | 2015-2025 | 231 |
+| `bd_division_boundaries.geojson` | Boundaries of the 7 divisions used in the annual summary (no separate Mymensingh). Join on `ADM1_CODE` | Static | 7 features |
+| `bd_ndvi_clean.csv` | NDVI at the 8 division reference points, dated by month. Many months are missing, especially June-August | 2000-2023 | 1383 |
+| `dataset_manifest.csv` | Source products and their limitations | | 7 |
+| `gfd_event_metadata.csv` | Global Flood Database event records, including events centred outside Bangladesh | | 17 |
+
+Notes:
+- The annual summary and the boundaries use older spellings (`Barisal`, `Chittagong`); the NDVI file and `bd_division_points.csv` use `Barishal` and `Chattogram`.
+- The boundaries come from the `.geo` column of the annual summary export. Their fields match FAO GAUL, which limits use to non-commercial purposes, so the repository's MIT license should not be assumed to cover them. Check the source terms before reuse.
+- The NDVI source product and processing steps are not recorded.
 
 ## Attribution
 
