@@ -36,6 +36,7 @@ Notes:
 - The annual summary and the boundaries use older spellings (`Barisal`, `Chittagong`); the NDVI file and `bd_division_points.csv` use `Barishal` and `Chattogram`.
 - The boundaries come from the `.geo` column of the annual summary export. Their fields match FAO GAUL, which limits use to non-commercial purposes, so the repository's MIT license should not be assumed to cover them. Check the source terms before reuse.
 - The NDVI source product and processing steps are not recorded.
+- The annual summary and NDVI files have not been checked against their original sources.
 
 ## Attribution
 

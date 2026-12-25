@@ -44,6 +44,9 @@ FloodSense BD takes rainfall, river level, soil wetness and terrain inputs and u
 What "real" means here:
 - Rain and discharge come from Open-Meteo's reanalysis and river models, not from gauge stations.
 - Sentinel-1 water areas are satellite observations. They include permanent water such as rivers and haors, so on their own they are not flood-extent labels.
+- The division rainfall and NDVI files are supplied exports that have not been checked against their original sources.
+- In the annual division summary only rainfall has values; the Sentinel-1 and SMAP rows are empty.
+- NDVI is missing many months, especially June-August, and its source product is not recorded.
 - The files in `data/` are not yet used by the app or the experiment.
 
 ### Synthetic data
