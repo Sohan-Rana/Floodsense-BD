@@ -74,6 +74,8 @@ CSS = """
 .fs-alert-msg { font-size: 1.05rem; line-height: 1.65; color: inherit; margin: 0.5rem 0 0.4rem; }
 .fs-alert-note { font-size: 0.82rem; line-height: 1.5; color: inherit; opacity: 0.72; margin: 0; }
 .fs-alert-msg:first-child { margin-top: 0; }
+.fs-reasons { font-size: 0.95rem; line-height: 1.6; color: inherit; margin: 0.4rem 0 0.6rem; }
+.fs-reasons ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
 /* Big risk + probability cards above the alert. */
 .fs-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
 .fs-stat { border: 1px solid rgba(128, 128, 128, 0.28); background: rgba(128, 128, 128, 0.08); border-radius: 10px; padding: 1rem 1.25rem; }
@@ -269,10 +271,21 @@ st.html(
 meta = []  # risk and probability are in the cards above; exposure only matters above Low
 if p.level != "Low":
     meta = [f"~{compact(p.exposed_population)} people exposed", f"~{compact(p.exposed_cropland_ha)} ha cropland"]
+reasons = p.reasons_bn if lang == BANGLA else p.reasons_en
+reasons_html = ""
+if reasons:
+    # Rule-based conditions from the inputs, not an explanation of the model's score.
+    heading = "লক্ষ্য রাখার বিষয়" if lang == BANGLA else "Conditions to watch"
+    items = "".join(f"<li>{html.escape(reason)}</li>" for reason in reasons)
+    reasons_html = (
+        f'<div class="fs-reasons" lang="{"bn" if lang == BANGLA else "en"}">'
+        f"<strong>{heading}</strong><ul>{items}</ul></div>"
+    )
 st.html(
     f'<div class="fs-alert" style="{colours}">'
     + (f'<div class="fs-alert-meta">{html.escape(" · ".join(meta))}</div>' if meta else "")
     + f'<p class="fs-alert-msg" lang="{"bn" if lang == BANGLA else "en"}">{html.escape(message)}</p>'
+    f'{reasons_html}'
     f'<p class="fs-alert-note">{html.escape(note)}</p>'
     "</div>"
 )
