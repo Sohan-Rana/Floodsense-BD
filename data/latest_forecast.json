@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-12-26T03:46:19.787311+00:00",
+  "districts": [
+    {
+      "district": "sunamganj",
+      "probability": 0.0158,
+      "level": "Low",
+      "exposed_population": 0,
+      "exposed_cropland_ha": 0,
+      "reasons_bn": [],
+      "reasons_en": [],
+      "alert_bn": "সুনামগঞ্জ: আগামী ৪৮ ঘণ্টায় বন্যার ঝুঁকি কম। তবে আবহাওয়ার খবর নিয়মিত শুনুন।\nএটি একটি সিদ্ধান্ত-সহায়ক পূর্বাভাস। সরকারি বন্যা পূর্বাভাস ও সতর্কীকরণ কেন্দ্রের (FFWC) সতর্কবার্তা অনুসরণ করুন। জরুরি সহায়তার জন্য ৯৯৯ নম্বরে ফোন করুন।",
+      "alert_en": "Sunamganj: Low flood risk in the next 48 hours. Keep following weather updates.\nThis is a decision-support forecast. Follow official FFWC warnings. For emergency help, call 999."
+    },
+    {
+      "district": "sylhet",
+      "probability": 0.0026,
+      "level": "Low",
+      "exposed_population": 0,
+      "exposed_cropland_ha": 0,
+      "reasons_bn": [],
+      "reasons_en": [],
+      "alert_bn": "সিলেট: আগামী ৪৮ ঘণ্টায় বন্যার ঝুঁকি কম। তবে আবহাওয়ার খবর নিয়মিত শুনুন।\nএটি একটি সিদ্ধান্ত-সহায়ক পূর্বাভাস। সরকারি বন্যা পূর্বাভাস ও সতর্কীকরণ কেন্দ্রের (FFWC) সতর্কবার্তা অনুসরণ করুন। জরুরি সহায়তার জন্য ৯৯৯ নম্বরে ফোন করুন।",
+      "alert_en": "Sylhet: Low flood risk in the next 48 hours. Keep following weather updates.\nThis is a decision-support forecast. Follow official FFWC warnings. For emergency help, call 999."
+    },
+    {
+      "district": "kurigram",
+      "probability": 0.001,
+      "level": "Low",
+      "exposed_population": 0,
+      "exposed_cropland_ha": 0,
+      "reasons_bn": [],
+      "reasons_en": [],
+      "alert_bn": "কুড়িগ্রাম: আগামী ৪৮ ঘণ্টায় বন্যার ঝুঁকি কম। তবে আবহাওয়ার খবর নিয়মিত শুনুন।\nএটি একটি সিদ্ধান্ত-সহায়ক পূর্বাভাস। সরকারি বন্যা পূর্বাভাস ও সতর্কীকরণ কেন্দ্রের (FFWC) সতর্কবার্তা অনুসরণ করুন। জরুরি সহায়তার জন্য ৯৯৯ নম্বরে ফোন করুন।",
+      "alert_en": "Kurigram: Low flood risk in the next 48 hours. Keep following weather updates.\nThis is a decision-support forecast. Follow official FFWC warnings. For emergency help, call 999."
+    },
+    {
+      "district": "sirajganj",
+      "probability": 0.0096,
+      "level": "Low",
+      "exposed_population": 0,
+      "exposed_cropland_ha": 0,
+      "reasons_bn": [],
+      "reasons_en": [],
+      "alert_bn": "সিরাজগঞ্জ: আগামী ৪৮ ঘণ্টায় বন্যার ঝুঁকি কম। তবে আবহাওয়ার খবর নিয়মিত শুনুন।\nএটি একটি সিদ্ধান্ত-সহায়ক পূর্বাভাস। সরকারি বন্যা পূর্বাভাস ও সতর্কীকরণ কেন্দ্রের (FFWC) সতর্কবার্তা অনুসরণ করুন। জরুরি সহায়তার জন্য ৯৯৯ নম্বরে ফোন করুন।",
+      "alert_en": "Sirajganj: Low flood risk in the next 48 hours. Keep following weather updates.\nThis is a decision-support forecast. Follow official FFWC warnings. For emergency help, call 999."
+    },
+    {
+      "district": "gaibandha",
+      "probability": 0.0019,
+      "level": "Low",
+      "exposed_population": 0,
+      "exposed_cropland_ha": 0,
+      "reasons_bn": [],
+      "reasons_en": [],
+      "alert_bn": "গাইবান্ধা: আগামী ৪৮ ঘণ্টায় বন্যার ঝুঁকি কম। তবে আবহাওয়ার খবর নিয়মিত শুনুন।\nএটি একটি সিদ্ধান্ত-সহায়ক পূর্বাভাস। সরকারি বন্যা পূর্বাভাস ও সতর্কীকরণ কেন্দ্রের (FFWC) সতর্কবার্তা অনুসরণ করুন। জরুরি সহায়তার জন্য ৯৯৯ নম্বরে ফোন করুন।",
+      "alert_en": "Gaibandha: Low flood risk in the next 48 hours. Keep following weather updates.\nThis is a decision-support forecast. Follow official FFWC warnings. For emergency help, call 999."
+    },
+    {
+      "district": "netrokona",
+      "probability": 0.0028,
+      "level": "Low",
+      "exposed_population": 0,
+      "exposed_cropland_ha": 0,
+      "reasons_bn": [],
+      "reasons_en": [],
+      "alert_bn": "নেত্রকোণা: আগামী ৪৮ ঘণ্টায় বন্যার ঝুঁকি কম। তবে আবহাওয়ার খবর নিয়মিত শুনুন।\nএটি একটি সিদ্ধান্ত-সহায়ক পূর্বাভাস। সরকারি বন্যা পূর্বাভাস ও সতর্কীকরণ কেন্দ্রের (FFWC) সতর্কবার্তা অনুসরণ করুন। জরুরি সহায়তার জন্য ৯৯৯ নম্বরে ফোন করুন।",
+      "alert_en": "Netrokona: Low flood risk in the next 48 hours. Keep following weather updates.\nThis is a decision-support forecast. Follow official FFWC warnings. For emergency help, call 999."
+    }
+  ]
+}
