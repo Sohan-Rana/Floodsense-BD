@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-28T03:50:38.680744+00:00",
+  "generated_at": "2026-12-29T05:14:15.464520+00:00",
   "districts": [
     {
       "district": "sunamganj",
-      "probability": 0.051,
+      "probability": 0.0158,
       "level": "Low",
       "exposed_population": 0,
       "exposed_cropland_ha": 0,
@@ -14,7 +14,7 @@
     },
     {
       "district": "sylhet",
-      "probability": 0.0015,
+      "probability": 0.0026,
       "level": "Low",
       "exposed_population": 0,
       "exposed_cropland_ha": 0,
@@ -25,7 +25,7 @@
     },
     {
       "district": "kurigram",
-      "probability": 0.001,
+      "probability": 0.0494,
       "level": "Low",
       "exposed_population": 0,
       "exposed_cropland_ha": 0,
@@ -58,7 +58,7 @@
     },
     {
       "district": "netrokona",
-      "probability": 0.0033,
+      "probability": 0.0028,
       "level": "Low",
       "exposed_population": 0,
       "exposed_cropland_ha": 0,
