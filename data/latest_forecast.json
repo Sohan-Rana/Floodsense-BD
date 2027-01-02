@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T04:33:45.703845+00:00",
+  "generated_at": "2027-01-02T03:59:02.867163+00:00",
   "districts": [
     {
       "district": "sunamganj",
@@ -25,7 +25,7 @@
     },
     {
       "district": "kurigram",
-      "probability": 0.0045,
+      "probability": 0.0002,
       "level": "Low",
       "exposed_population": 0,
       "exposed_cropland_ha": 0,
